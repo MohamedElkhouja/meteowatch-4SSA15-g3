@@ -1,7 +1,8 @@
 # API Gateway
 
 The Spring Cloud Gateway discovers services registered in Eureka and creates
-routes dynamically. No per-service route configuration is required.
+routes dynamically. Notification also has an explicit route; it coexists with
+the dynamic routes and uses a separate path.
 
 ## Run
 
@@ -27,3 +28,26 @@ http://localhost:8080/notification/api/notifications/hello
 
 The destination instance is selected through Eureka load balancing. The
 service must be registered and running for its route to return a response.
+
+## Static Notification Route
+
+Notification has an explicit route that preserves its API path:
+
+```text
+http://localhost:8080/api/notifications/hello
+    -> lb://NOTIFICATION/api/notifications/hello
+```
+
+The route path is configured statically, while `lb://NOTIFICATION` still uses
+Eureka to select a healthy notification instance. The dynamic
+`/notification/**` route remains enabled and unchanged.
+
+## Static Alertes-Vigilance Route
+
+The gateway listens on port `8080`; Alertes-Vigilance is expected on port
+`8081`. The gateway removes the `/alertes` prefix before forwarding:
+
+```text
+http://localhost:8080/alertes/api/alerts
+    -> http://localhost:8081/api/alerts
+```
