@@ -1,65 +1,56 @@
-server:
-  port: 8084
-
+# Identité et port : SERVER_PORT permet de lancer plusieurs instances.
 spring:
   application:
     name: readings-service
-  config:
-    import: "optional:configserver:"
-  cloud:
-    config:
-      enabled: false
-    openfeign:
-      circuitbreaker:
-        enabled: true
-      client:
-        config:
-          default:
-            connectTimeout: 2000
-            readTimeout: 2000
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/observation_db}
-      auto-index-creation: true
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: 5672
-    username: guest
-    password: guest
-    publisher-confirm-type: correlated
+  datasource:
+    url: "jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:readings_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    username: "${DB_USER:root}"
+    password: "${DB_PASSWORD:}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
 
+server:
+  port: "${SERVER_PORT:8084}"
+
+# -------------------- ATELIER 1 : EUREKA CLIENT --------------------
 eureka:
   client:
-    enabled: ${EUREKA_ENABLED:false}
     service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+      defaultZone: http://localhost:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: "${spring.application.name}:${server.port}"
 
-# URL directe de station-service (vide = résolution via Eureka)
-station-service:
-  url: ${STATION_SERVICE_URL:http://localhost:8081}
-
-app:
-  security:
-    enabled: false
-  messaging:
-    exchange: meteowatch.events
-    routing-key-observation-recorded: observation.recorded
-  revalidation:
-    delai-ms: 60000   # relevés « à valider » revérifiés toutes les 60 s
-
-resilience4j:
-  circuitbreaker:
-    configs:
-      default:
-        slidingWindowSize: 10
-        minimumNumberOfCalls: 5
-        failureRateThreshold: 50
-        waitDurationInOpenState: 10s
-        ignoreExceptions:
-          - feign.FeignException$NotFound
-
+# -------------------- ATELIER 2 : SPRING BOOT ACTUATOR --------------------
+# Endpoints exposés pour le TP. En production, protéger les endpoints sensibles.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# Informations retournées par GET /actuator/info
+info:
+  app:
+    name: "${spring.application.name}"
+    version: 1.0.0
+    description: "Microservice de collecte et d'historique des relevés météorologiques"
+    owner: "ramzibh"
+
+app:
+  messaging:
+    exchange: ${APP_MESSAGING_EXCHANGE:meteowatch.exchange}
+    routing-key-observation-recorded: ${APP_MESSAGING_ROUTING_KEY:observation.recorded}
