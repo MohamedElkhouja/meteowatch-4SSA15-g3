@@ -1,0 +1,17 @@
+### 1. Lister les stations via la Gateway → 200
+GET http://localhost:8085/api/stations
+
+### 2. Créer une station via la Gateway → 201
+POST http://localhost:8085/api/stations
+Content-Type: application/json
+
+{ "nom": "Sfax-Thyna", "ville": "Sfax", "latitude": 34.717, "longitude": 10.691, "altitude": 22, "dateInstallation": "2024-05-10" }
+
+### 3. Capteur : changer l'état → 200
+PATCH http://localhost:8085/api/capteurs/1/etat
+Content-Type: application/json
+
+{ "etat": "ACTIF" }
+
+### 4. Station inexistante → 404
+GET http://localhost:8085/api/stations/999
