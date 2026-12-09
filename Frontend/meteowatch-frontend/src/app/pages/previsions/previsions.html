@@ -2,60 +2,108 @@
   <header class="page-head">
     <div>
       <h1 class="title"><span class="page-icon" data-tone="sky"><app-icon name="cloudSun" [size]="22" /></span>Prévisions</h1>
-      <p>Prévisions à 7 jours récupérées auprès d'Open-Meteo à partir des coordonnées des stations, puis comparées aux relevés réels.</p>
+      <p>Prévisions à 7 jours d'Open-Meteo, calculées à partir des coordonnées des stations et comparées aux relevés disponibles.</p>
     </div>
+    <button class="refresh-button" type="button" [disabled]="chargement() || rafraichissement()" (click)="actualiser()">
+      {{ rafraichissement() ? 'Actualisation…' : 'Actualiser' }}
+    </button>
   </header>
 
   <div class="chips" role="group" aria-label="Choisir une ville">
     @for (v of villes; track v) {
-      <button class="chip" type="button" [attr.aria-pressed]="ville() === v" (click)="ville.set(v)">{{ v }}</button>
+      <button class="chip" type="button" [attr.aria-pressed]="ville() === v" (click)="selectionnerVille(v)">{{ v }}</button>
     }
   </div>
 
-  <div class="grid-3-1">
-    <article class="panel flush">
-      <div class="panel-head"><h2>{{ ville() }}, 7 prochains jours</h2></div>
-      <ol class="semaine">
-        @for (j of jours(); track j.date; let premier = $first) {
-          <li [class.today]="premier">
-            <span class="jour">{{ premier ? "Aujourd'hui" : (j.date | date: 'EEEE d') }}</span>
-            <span class="ciel" [attr.data-ciel]="j.ciel"><app-icon [name]="icone(j.ciel)" [size]="22" /> {{ libelle(j.ciel) }}</span>
-            <span class="pluie num" [class.forte]="j.pluie >= 60"><app-icon name="droplet" [size]="14" /> {{ j.pluie }} %</span>
-            <span class="temps num">
-              <span class="t-min">{{ j.min }}°</span>
-              <span class="range"><i [style.left.%]="position(j.min)" [style.right.%]="100 - position(j.max)"></i></span>
-              <span class="t-max">{{ j.max }}°</span>
-            </span>
-          </li>
-        }
-      </ol>
-    </article>
+  @if (modeDemo()) {
+    <div class="notice warn" role="status">
+      <app-icon name="alert" />
+      <p>Les prévisions réelles sont indisponibles : la page affiche les données de démonstration.</p>
+      <button class="btn small" type="button" (click)="reessayer()">Réessayer</button>
+    </div>
+  }
 
-    <aside class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Prévision et réalité</h2>
-          <p>Température maximale des 5 derniers jours.</p>
-        </div>
-      </div>
-      <table class="table compare">
-        <thead><tr><th>Jour</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Écart</th></tr></thead>
-        <tbody>
-          @for (c of comparaison(); track c.date) {
-            <tr>
-              <td>{{ c.date | date: 'EEE d' }}</td>
-              <td class="num">{{ c.prevu | number: '1.0-1' }}°</td>
-              <td class="num">{{ c.reel | number: '1.0-1' }}°</td>
-              <td class="num" [class.ecart]="abs(c.reel - c.prevu) > 1.5">
-                {{ c.reel - c.prevu > 0 ? '+' : '' }}{{ c.reel - c.prevu | number: '1.1-1' }}
-              </td>
-            </tr>
+  @if (erreurActualisation()) {
+    <p class="feedback" role="alert">{{ erreurActualisation() }}</p>
+  }
+
+  @if (chargement()) {
+    <p class="feedback" role="status">Chargement des prévisions…</p>
+  } @else if (erreur()) {
+    <p class="feedback" role="alert">{{ erreur() }}</p>
+  } @else {
+    <div class="grid-3-1">
+      <article class="panel flush">
+        <div class="panel-head"><h2>{{ ville() }}, 7 prochains jours</h2></div>
+        <ol class="semaine">
+          @for (j of jours(); track j.date; let premier = $first) {
+            <li [class.today]="premier">
+              <span class="jour">{{ premier ? "Aujourd'hui" : (j.date | date: 'EEEE d') }}</span>
+              <span class="ciel" [attr.data-ciel]="j.ciel"><app-icon [name]="icone(j.ciel)" [size]="22" /> {{ libelle(j.ciel) }}</span>
+              <span class="pluie num" [class.forte]="j.precipitation >= 10">
+                <app-icon name="droplet" [size]="14" /> {{ j.precipitation | number: '1.0-1' }} mm
+              </span>
+              <span class="vent num"><app-icon name="wind" [size]="14" /> {{ j.vent | number: '1.0-0' }} km/h</span>
+              <span class="temps num">
+                <span class="t-min">{{ j.min }}°</span>
+                <span class="range"><i [style.left.%]="position(j.min)" [style.right.%]="100 - position(j.max)"></i></span>
+                <span class="t-max">{{ j.max }}°</span>
+              </span>
+            </li>
           }
-        </tbody>
-      </table>
-      <p class="fiab">Écart moyen : <strong class="num">{{ fiabilite() | number: '1.1-1' }} °C</strong></p>
-    </aside>
-  </div>
+        </ol>
+      </article>
 
-  <app-demo-banner service="forecast-service" [port]="8085" base="MongoDB forecast_db" responsable="Amine Arfaoui" />
+      <aside class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Prévision et réalité</h2>
+            <p>Prévision et relevés réels pour la même date.</p>
+          </div>
+        </div>
+        @if (erreurComparaison()) {
+          <p class="feedback" role="alert">{{ erreurComparaison() }}</p>
+        } @else if (comparaisons().length) {
+          <table class="table compare">
+            <thead><tr><th>Jour</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Écart</th></tr></thead>
+            <tbody>
+              @for (c of comparaisons(); track c.date) {
+                <tr>
+                  <td>{{ c.date | date: 'EEE d' }}</td>
+                  <td class="num">
+                    @if (c.forecastTempMin !== null && c.forecastTempMax !== null) {
+                      {{ c.forecastTempMin | number: '1.0-1' }}°–{{ c.forecastTempMax | number: '1.0-1' }}°
+                    } @else if (c.forecastTempMax !== null) {
+                      {{ c.forecastTempMax | number: '1.0-1' }}°
+                    } @else { — }
+                  </td>
+                  <td class="num">
+                    @if (c.observedTemp !== null) {
+                      {{ c.observedTemp | number: '1.0-1' }}°
+                    } @else { — }
+                  </td>
+                  <td class="num" [class.ecart]="c.gap !== null && abs(c.gap) > 1.5">
+                    @if (c.gap !== null) {
+                      {{ c.gap > 0 ? '+' : '' }}{{ c.gap | number: '1.1-1' }}°
+                    } @else { — }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (!comparaisons().some(c => c.readingsAvailable)) {
+            <p class="fiab">Aucun relevé réel n'est disponible pour cette date.</p>
+          }
+          <p class="fiab">Écart moyen :
+            <strong class="num">
+              @if (fiabilite() !== null) { {{ fiabilite() | number: '1.1-1' }} °C } @else { — }
+            </strong>
+          </p>
+        } @else {
+          <p class="feedback" role="status">Chargement de la comparaison…</p>
+        }
+      </aside>
+    </div>
+
+  }
 </section>

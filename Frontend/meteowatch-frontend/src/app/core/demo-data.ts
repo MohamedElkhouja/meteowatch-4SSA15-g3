@@ -125,11 +125,24 @@ export function previsionsDemo(ville: string): PrevisionJour[] {
   const p = profil[ville] ?? profil['Tunis'];
   const cielsHumides: Ciel[] = ['storm', 'rain', 'cloud', 'cloudSun', 'sun', 'cloudSun', 'rain'];
   const cielsSecs: Ciel[] = ['cloudSun', 'sun', 'sun', 'cloudSun', 'sun', 'sun', 'cloud'];
+  const precipitationByCiel: Record<Ciel, number> = {
+    sun: 0,
+    cloud: 2,
+    cloudSun: 0.5,
+    rain: 12,
+    storm: 24
+  };
   return Array.from({ length: 7 }, (_, j) => {
     const ciel = (p.humide ? cielsHumides : cielsSecs)[j];
-    const pluie = ciel === 'storm' ? 85 : ciel === 'rain' ? 65 : ciel === 'cloud' ? 30 : ciel === 'cloudSun' ? 15 : 5;
     const ecart = [0, -1, 0, 1, 2, 1, -1][j];
-    return { date: dansJours(j), ciel, min: p.min + ecart, max: p.max + ecart + (ciel === 'sun' ? 1 : 0), pluie, vent: 12 + ((j * 7) % 20) };
+    return {
+      date: dansJours(j),
+      ciel,
+      min: p.min + ecart,
+      max: p.max + ecart + (ciel === 'sun' ? 1 : 0),
+      precipitation: precipitationByCiel[ciel],
+      vent: 12 + ((j * 7) % 20)
+    };
   });
 }
 

@@ -37,7 +37,7 @@ Le proxy évite aussi les erreurs CORS en développement.
 | Tableau de bord | `/tableau-de-bord` | analytics-service (8087) | Toute l'équipe | Démo (nombre de stations en direct) |
 | Stations | `/stations` | station-service (8081) | Maha Hammami | **Branchée sur l'API** |
 | Relevés | `/releves` | readings-service (8084) | Ramzi Ben Hmida | Démo |
-| Prévisions | `/previsions` | forecast-service | Amine Arfaoui | Démo |
+| Prévisions | `/previsions` | forecast-service (8085) | Amine Arfaoui | **Branchée sur l'API** |
 | Alertes | `/alertes` | alert-service (8082) | Linda Nebily | Démo |
 | Notifications | `/notifications` | notification-service (8086) | Mohamed Taher Elkhouja | Démo |
 | Utilisateurs | `/utilisateurs` | user-service (8083) | Chaima Amri | Démo |

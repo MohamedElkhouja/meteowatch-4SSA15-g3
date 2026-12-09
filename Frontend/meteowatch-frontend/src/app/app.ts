@@ -31,7 +31,7 @@ export class App {
     { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: 'dashboard', service: 'analytics-service (service commun)' },
     { chemin: '/stations', libelle: 'Stations', icone: 'station', service: 'station-service', branche: true },
     { chemin: '/releves', libelle: 'Relevés', icone: 'thermometer', service: 'readings-service' },
-    { chemin: '/previsions', libelle: 'Prévisions', icone: 'cloudSun', service: 'forecast-service' }
+    { chemin: '/previsions', libelle: 'Prévisions', icone: 'cloudSun', service: 'forecast-service', branche: true }
   ];
 
   protected readonly vigilance: LienMenu[] = [

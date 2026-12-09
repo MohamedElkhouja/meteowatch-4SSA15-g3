@@ -74,8 +74,27 @@ export interface PrevisionJour {
   ciel: Ciel;
   min: number;
   max: number;
-  pluie: number;
+  precipitation: number;
   vent: number;
+}
+
+export interface Forecast {
+  city: string;
+  forecastDate: string;
+  tempMin: number;
+  tempMax: number;
+  precipitation: number;
+  windSpeed: number;
+}
+
+export interface ForecastComparison {
+  city: string;
+  date: string;
+  forecastTempMin: number | null;
+  forecastTempMax: number | null;
+  observedTemp: number | null;
+  gap: number | null;
+  readingsAvailable: boolean;
 }
 
 export interface Notification {

@@ -1,6 +1,20 @@
+.refresh-button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.refresh-button:disabled { opacity: .6; cursor: wait; }
+.feedback { margin: 16px 0; color: var(--muted); }
+.feedback[role='alert'] { color: var(--vig-orange); }
+
 .semaine { list-style: none; margin: 0; padding: 0; }
 .semaine li {
-  display: grid; grid-template-columns: 140px minmax(130px, 1fr) 72px minmax(180px, 1.4fr); gap: 16px; align-items: center;
+  display: grid; grid-template-columns: 130px minmax(130px, 1fr) 90px 100px minmax(180px, 1.4fr); gap: 12px; align-items: center;
   padding: 14px 22px; border-top: 1px solid var(--line);
 }
 .semaine li.today { background: var(--sea-soft); }
@@ -10,7 +24,7 @@
 .ciel[data-ciel='sun'] app-icon { color: #e0a100; }
 .ciel[data-ciel='cloudSun'] app-icon { color: #d99a1e; }
 .ciel[data-ciel='rain'] app-icon, .ciel[data-ciel='storm'] app-icon { color: var(--sea); }
-.pluie { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; }
+.pluie, .vent { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; white-space: nowrap; }
 .pluie.forte { color: var(--sea); font-weight: 600; }
 
 .temps { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 10px; }
@@ -26,6 +40,6 @@
 
 @media (max-width: 760px) {
   .semaine li { grid-template-columns: 1fr auto; row-gap: 6px; padding: 12px 16px; }
-  .pluie { justify-self: end; }
+  .pluie, .vent { justify-self: end; }
   .temps { grid-column: 1 / -1; }
 }
