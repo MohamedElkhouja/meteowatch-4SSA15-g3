@@ -1,30 +1,96 @@
 # forecast-service (Module 5 – Prévisions)
-**Responsable :** Amine Arfaoui · **Port :** 8085 · **Techno :** Spring Boot
 
-## Responsabilités (contexte borné : prévisions)
-- Prévisions par ville sur 1 à 7 jours
-- Récupération depuis l'API externe Open-Meteo et stockage
-- Consultation et comparaison avec les relevés réels
+**Responsable :** Amine Arfaoui · **Port :** 8085 · **Java :** 17 · **Spring Boot :** 3.3.5
+
+Service de gestion des prévisions météo par ville. Il récupère les prévisions Open-Meteo, les met en cache dans MongoDB et permet de les consulter ou de les comparer aux relevés réels disponibles.
+
+## Prérequis
+
+- Java 17 et Maven
+- MongoDB accessible (par défaut `mongodb://localhost:27017/forecast_db`)
+- Eureka sur `http://localhost:8761` pour résoudre `station-service` et `readings-service`
+- `station-service` démarré pour récupérer les coordonnées d'une ville (ou des prévisions déjà en cache pour utiliser leurs coordonnées)
+- Accès réseau à Open-Meteo pour actualiser les prévisions
+- Config Server facultatif sur `http://localhost:8888`
+
+Le nom enregistré auprès d'Eureka est `forecast-service`. Le service utilise une collection MongoDB `forecasts` et crée automatiquement un index unique sur `(city, forecastDate)`.
+
+## Démarrer
+
+Depuis le dossier `Backend/forecast-service` :
+
+```bash
+mvn clean install -DskipTests
+mvn spring-boot:run
+```
+
+Variables de configuration facultatives :
+
+| Variable | Valeur par défaut | Utilisation |
+|---|---|---|
+| `MONGODB_URI` | `mongodb://localhost:27017/forecast_db` | URI MongoDB |
+| `EUREKA_URL` | `http://localhost:8761/eureka` | URL Eureka |
+| `CONFIG_SERVER_URL` | `http://localhost:8888` | URL du Config Server facultatif |
+
+Open-Meteo utilise `https://api.open-meteo.com` (propriété `openmeteo.url`).
 
 ## Modèle de données
-Base : **PostgreSQL** — prévisions par (ville, date) avec contrainte d'unicité, mises à jour à chaque rafraîchissement.
+
+Une prévision est stockée par ville et date. Lors d'un rafraîchissement, un document existant pour cette paire est mis à jour.
 
 | Entité | Attributs |
 |---|---|
-| Forecast | id, city, latitude, longitude, forecastDate, tempMin, tempMax, precipitation, windSpeed, fetchedAt |
+| `Forecast` | `id`, `city`, `latitude`, `longitude`, `forecastDate`, `tempMin`, `tempMax`, `precipitation` (mm), `windSpeed` (km/h), `fetchedAt` |
 
 ## API REST
 
+Base URL : `http://localhost:8085`
+
 | Méthode | URI | Description | Codes |
 |---|---|---|---|
-| GET | /api/forecasts?city=&days=1..7 | Prévisions d'une ville | 200, 400, 404 |
-| POST | /api/forecasts/refresh?city= | Récupérer depuis Open-Meteo et stocker | 201, 404, 502 |
-| GET | /api/forecasts/{id} | Détail | 200, 404 |
-| GET | /api/forecasts/compare?city=&date= | Prévision vs relevés réels | 200, 404 |
+| GET | `/api/forecasts?city={city}&days={1..7}` | Prévisions à partir d'aujourd'hui, par date. `days` vaut 7 par défaut. | 200, 400, 404 |
+| POST | `/api/forecasts/refresh?city={city}` | Récupère et stocke synchroniquement 7 jours depuis Open-Meteo. | 201, 400, 404, 502 |
+| GET | `/api/forecasts/compare?city={city}&date={YYYY-MM-DD}` | Compare les températures prévues et observées. | 200, 400, 404 |
+| GET | `/api/forecasts/{id}` | Détail d'une prévision. | 200, 404 |
+
+Les erreurs sont renvoyées au format RFC 7807 (`ProblemDetail`). En cas d'échec Open-Meteo, la réponse 502 inclut également `lastStoredForecasts`.
+
+### Exemples
+
+Actualiser les prévisions de Tunis :
+
+```bash
+curl -i -X POST "http://localhost:8085/api/forecasts/refresh?city=Tunis"
+```
+
+Lister les trois prochaines prévisions et consulter un document (remplacer `{id}` par l'identifiant reçu) :
+
+```bash
+curl "http://localhost:8085/api/forecasts?city=Tunis&days=3"
+curl "http://localhost:8085/api/forecasts/{id}"
+```
+
+Comparer la prévision du jour :
+
+```bash
+curl "http://localhost:8085/api/forecasts/compare?city=Tunis&date=2026-12-03"
+```
+
+La comparaison renvoie `observedTemp: null`, `gap: null` et `readingsAvailable: false` quand aucun relevé n'est accessible.
 
 ## Interactions
-| Direction | Service | Mode | Données | Si indisponible |
-|---|---|---|---|---|
-| Appelle | Open-Meteo (externe) | HTTP (sync) | prévisions JSON | 502 + renvoi des dernières prévisions stockées |
-| Appelle | station-service | OpenFeign (sync) | coordonnées de la ville | cache local |
-| Appelle | readings-service | OpenFeign (sync) | relevés réels du jour | comparaison sans relevés (fallback) |
+
+| Service | Mode | Contrat utilisé | Si indisponible |
+|---|---|---|---|
+| Open-Meteo | HTTP synchrone (`RestClient`) | Prévisions quotidiennes sur 7 jours | 502 avec les prévisions déjà stockées |
+| `station-service` | OpenFeign via Eureka | `GET /api/stations?ville={city}`; utilise `latitude`, `longitude`, `id`, `active` de la réponse | Utilise les dernières coordonnées en cache, sinon 404 |
+| `readings-service` | OpenFeign via Eureka | Selon son README : `GET /api/readings?stationId=&from=&to=` | Comparaison sans relevés |
+
+Le dépôt contient actuellement le README, mais pas le contrôleur ni la configuration de `readings-service`. Son client Feign suit donc le contrat documenté et doit être vérifié contre l'implémentation réelle lorsqu'elle sera disponible.
+
+## Documentation et santé
+
+- Swagger UI : [http://localhost:8085/swagger-ui.html](http://localhost:8085/swagger-ui.html)
+- OpenAPI : [http://localhost:8085/v3/api-docs](http://localhost:8085/v3/api-docs)
+- Santé Actuator : [http://localhost:8085/actuator/health](http://localhost:8085/actuator/health)
+- Info Actuator : [http://localhost:8085/actuator/info](http://localhost:8085/actuator/info)

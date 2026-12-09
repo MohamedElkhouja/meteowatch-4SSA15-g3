@@ -10,7 +10,7 @@ import java.util.List;
 @FeignClient(name = "readings-service")
 public interface ReadingsClient {
 
-    // TODO: readings-service has no controller source yet; this contract follows its README.
+
     @GetMapping("/api/readings")
     List<ReadingDto> findReadings(@RequestParam("stationId") Long stationId,
                                   @RequestParam("from") String from,

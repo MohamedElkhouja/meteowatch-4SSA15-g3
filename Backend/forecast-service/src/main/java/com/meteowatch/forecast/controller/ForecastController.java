@@ -1,3 +1,4 @@
+
 package com.meteowatch.forecast.controller;
 
 import com.meteowatch.forecast.model.Forecast;
@@ -13,12 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -47,7 +43,8 @@ public class ForecastController {
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<List<Forecast>> refresh(@RequestParam String city) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(forecastService.refresh(city));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(forecastService.refresh(city));
     }
 
     @GetMapping
@@ -60,8 +57,9 @@ public class ForecastController {
             @ApiResponse(responseCode = "404", description = "No forecasts found for city",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public List<Forecast> getForecasts(@RequestParam String city,
-                                      @RequestParam(defaultValue = "7") int days) {
+    public List<Forecast> getForecasts(
+            @RequestParam String city,
+            @RequestParam(defaultValue = "7") int days) {
         return forecastService.getForecasts(city, days);
     }
 
@@ -75,7 +73,9 @@ public class ForecastController {
             @ApiResponse(responseCode = "404", description = "No forecast found for city and date",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ForecastComparison compare(@RequestParam String city, @RequestParam LocalDate date) {
+    public ForecastComparison compare(
+            @RequestParam String city,
+            @RequestParam LocalDate date) {
         return forecastService.compare(city, date);
     }
 
@@ -89,5 +89,17 @@ public class ForecastController {
     })
     public Forecast getForecast(@PathVariable String id) {
         return forecastService.getForecast(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete forecast", description = "Deletes a forecast by its identifier.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Forecast deleted"),
+            @ApiResponse(responseCode = "404", description = "Forecast not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<Void> deleteForecast(@PathVariable String id) {
+        forecastService.deleteForecast(id);
+        return ResponseEntity.noContent().build();
     }
 }
