@@ -35,24 +35,30 @@
           <span>{{ niveauLabel[a.niveau] }}</span>
         </div>
         <div class="a-body">
-          <h3>{{ a.phenomene }}, {{ a.region }}</h3>
+          <h3>{{ a.phenomene }}@if (a.region) {, {{ a.region }}}</h3>
           <p>{{ a.message }}</p>
-          <p class="a-meta">
-            Du {{ a.debut | date: 'd MMM, HH:mm' }} au {{ a.fin | date: 'd MMM, HH:mm' }}
-          </p>
+          @if (a.debut && a.fin) {
+            <p class="a-meta">
+              Du {{ a.debut | date: 'd MMM, HH:mm' }} au {{ a.fin | date: 'd MMM, HH:mm' }}
+            </p>
+          }
         </div>
         <div class="a-actions">
-          @if (a.statut === 'OUVERTE') {
+          @if (a.statut === 'OUVERTE' && modeDemo()) {
             <button class="btn small" type="button" (click)="cloturer(a)"><app-icon name="check" [size]="16" /> Clôturer</button>
-          } @else {
+          } @else if (a.statut === 'CLOTUREE') {
             <span class="badge off">Clôturée</span>
           }
         </div>
       </li>
     } @empty {
-      <li class="vide"><div class="empty"><app-icon name="check" [size]="28" /><p>Aucune alerte pour ce niveau.</p></div></li>
+      <li class="vide"><div class="empty"><app-icon name="check" [size]="28" /><p>{{ chargement() ? 'Chargement des alertes…' : 'Aucune alerte pour ce niveau.' }}</p></div></li>
     }
   </ul>
 
-  <app-demo-banner service="alert-service" [port]="8082" base="PostgreSQL alert_db" responsable="Linda Nebily" />
+  @if (modeDemo()) {
+    <app-demo-banner service="alert-service" [port]="8082" base="PostgreSQL alert_db" responsable="Linda Nebily" />
+  } @else if (!chargement()) {
+    <div class="notice"><app-icon name="check" /> Les alertes viennent d'alert-service (port 8082), en direct via l'API Gateway.</div>
+  }
 </section>

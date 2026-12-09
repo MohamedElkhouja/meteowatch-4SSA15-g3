@@ -2,9 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe, LowerCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
+import { AlertApi } from '../../core/alert-api';
 import { StationApi } from '../../core/station-api';
 import { ALERTES_DEMO, HEURES_24, STATIONS_DEMO, TEMP_PREVUE_TUNIS, TEMP_RELEVEE_TUNIS, VIGILANCE_DEMO } from '../../core/demo-data';
-import { NIVEAU_LABEL, Niveau, Station } from '../../core/models';
+import { Alerte, NIVEAU_LABEL, Niveau, Station } from '../../core/models';
 import { DemoBanner } from '../../shared/demo-banner';
 import { Icon, IconName } from '../../shared/icon';
 import { LineChart, Serie } from '../../shared/line-chart';
@@ -17,6 +18,7 @@ import { LineChart, Serie } from '../../shared/line-chart';
 })
 export class Dashboard {
   private readonly stationApi = inject(StationApi);
+  private readonly alertApi = inject(AlertApi);
 
   protected readonly niveauLabel = NIVEAU_LABEL;
   protected readonly maintenant = new Date();
@@ -27,7 +29,10 @@ export class Dashboard {
   private readonly stations = signal<Station[]>(STATIONS_DEMO);
   protected readonly stationsReelles = signal(false);
 
-  protected readonly alertesOuvertes = ALERTES_DEMO.filter(a => a.statut === 'OUVERTE');
+  /** Alertes : vraies données d'alert-service si la Gateway répond, sinon démonstration. */
+  private readonly alertes = signal<Alerte[]>(ALERTES_DEMO);
+  protected readonly alertesReelles = signal(false);
+  protected readonly alertesOuvertes = computed(() => this.alertes().filter(a => a.statut === 'OUVERTE'));
 
   protected readonly chiffres = computed(() => {
     const actives = this.stations().filter(s => s.active).length;
@@ -35,7 +40,7 @@ export class Dashboard {
     return [
       { valeur: actives, libelle: 'stations actives', lien: '/stations', icone: 'station' as IconName, ton: 'sea' },
       { valeur: capteursEnPanne, libelle: 'capteurs en panne', lien: '/stations', icone: 'sensor' as IconName, ton: 'rouge' },
-      { valeur: this.alertesOuvertes.length, libelle: 'alertes en cours', lien: '/alertes', icone: 'alert' as IconName, ton: 'orange' },
+      { valeur: this.alertesOuvertes().length, libelle: 'alertes en cours', lien: '/alertes', icone: 'alert' as IconName, ton: 'orange' },
       { valeur: 1248, libelle: 'citoyens abonnés', lien: '/utilisateurs', icone: 'users' as IconName, ton: 'vert' }
     ];
   });
@@ -75,6 +80,13 @@ export class Dashboard {
         this.stationsReelles.set(true);
       },
       error: () => this.stationsReelles.set(false)
+    });
+    this.alertApi.lister().subscribe({
+      next: liste => {
+        this.alertes.set(liste);
+        this.alertesReelles.set(true);
+      },
+      error: () => this.alertesReelles.set(false)
     });
   }
 }

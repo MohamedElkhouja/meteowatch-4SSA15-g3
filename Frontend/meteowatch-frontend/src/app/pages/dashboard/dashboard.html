@@ -84,14 +84,16 @@
         <a routerLink="/alertes">Tout voir</a>
       </div>
       <ul class="alert-list">
-        @for (a of alertesOuvertes; track a.id) {
+        @for (a of alertesOuvertes(); track a.id) {
           <li [class]="'vig-' + a.niveau">
             <div>
-              <strong>{{ a.region }}</strong>
-              <span>{{ a.phenomene }}</span>
+              <strong>{{ a.region || a.phenomene }}</strong>
+              <span>{{ a.region ? a.phenomene : a.message }}</span>
             </div>
             <span class="badge vig plain" [class]="'vig-' + a.niveau">{{ niveauLabel[a.niveau] }}</span>
           </li>
+        } @empty {
+          <li>Aucune alerte en cours.</li>
         }
       </ul>
     </aside>
@@ -109,6 +111,9 @@
 
   @if (stationsReelles()) {
     <div class="notice"><app-icon name="check" /> Le nombre de stations et de capteurs vient de station-service, en direct.</div>
+  }
+  @if (alertesReelles()) {
+    <div class="notice"><app-icon name="check" /> Les alertes en cours viennent d'alert-service, en direct.</div>
   }
   <app-demo-banner service="analytics-service" [port]="8087" base="stats_db" responsable="toute l'équipe" />
 </section>
