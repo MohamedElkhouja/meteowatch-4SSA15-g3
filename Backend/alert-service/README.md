@@ -37,3 +37,28 @@ Base : **PostgreSQL** — historique d'alertes à interroger par statut, niveau 
 | Publie | notification-service | async (RabbitMQ) | `alert.triggered` (niveau, région, valeur) | file persistante, aucune alerte perdue |
 
 Justification : le déclenchement est asynchrone pour ne pas ralentir l'enregistrement des relevés.
+
+## Tester avec le Frontend
+
+Démarrer dans cet ordre (chaque commande dans son propre terminal, depuis la racine du dépôt) :
+
+| # | Projet | Commande | Port |
+|---|---|---|---|
+| 1 | PostgreSQL | base `alertesdb` (utilisateur `postgres`) | 5432 |
+| 2 | Eureka | `cd Backend/eureka && mvn spring-boot:run` | 8761 |
+| 3 | alert-service | `cd Backend/alert-service && mvn spring-boot:run` | 8082 |
+| 4 | API Gateway | `cd Backend/api-gateway && mvn spring-boot:run` | 8080 |
+| 5 | Frontend | `cd Frontend/meteowatch-frontend && npm install && npm start` | 4200 |
+
+Puis ouvrir http://localhost:4200/alertes : la page liste, crée, modifie et supprime les alertes
+(le proxy Angular envoie `/api/alertes` vers la Gateway). Le tableau de bord affiche aussi les alertes en cours.
+
+**API réellement exposée (v1) :** `GET/POST /api/alertes` (filtre `?statut=OUVERTE|CLOTUREE`), `GET/PUT/DELETE /api/alertes/{id}`, `PUT /api/alertes/{id}/cloture` (200, 404, 409 si déjà clôturée), `PUT /api/alertes/{id}/reouverture` (200, 404, 409 si déjà ouverte)
+(champs : `titre`, `description`, `niveau` = VERT | JAUNE | ORANGE | ROUGE, `emailAdmin` ; en lecture seule : `statut` = OUVERTE | CLOTUREE, `dateCreation`, `dateCloture`).
+
+**Vérifier le circuit breaker :** arrêter alert-service puis cliquer sur « Actualiser ».
+La Gateway répond `503` avec `{"message":"Service Alertes temporairement indisponible","degraded":true}`
+et la page affiche le bandeau « Fallback de la Gateway ». Au redémarrage du service, « Actualiser » recharge les vraies données.
+
+Routes utiles de la Gateway : `/api/alertes/**` (circuit breaker), `/static/alertes/**` (route statique),
+`/alertes-vigilance-service/**` (route dynamique Eureka), Swagger : http://localhost:8080/swagger-ui.html

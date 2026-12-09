@@ -1,0 +1,294 @@
+<section class="page">
+  <!-- En-tête -->
+  <header class="st-hero">
+    <svg class="isobars" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M-20 220 C 120 150, 260 270, 420 190 S 700 90, 840 160" />
+      <path d="M-20 170 C 140 100, 280 220, 440 140 S 700 40, 840 110" />
+      <path d="M-20 120 C 160 50, 300 170, 460 90 S 700 -10, 840 60" />
+      <path d="M-20 270 C 100 200, 240 320, 400 240 S 700 140, 840 210" />
+    </svg>
+
+    <div class="st-hero-top">
+      <div class="st-title">
+        <span class="st-mark"><app-icon name="station" [size]="26" /></span>
+        <div>
+          <h1>Réseau de stations</h1>
+          <p>Stations météo, capteurs et état de fonctionnement en temps réel.</p>
+        </div>
+      </div>
+      <div class="st-actions">
+        <button class="btn on-dark" type="button" (click)="charger()" [disabled]="chargement()">
+          <app-icon name="refresh" /> Actualiser
+        </button>
+        <button class="btn primary" type="button" (click)="ouvrirCreation()">
+          <app-icon name="plus" /> Ajouter une station
+        </button>
+      </div>
+    </div>
+
+    <dl class="st-kpis">
+      <div><dt>Stations</dt><dd class="num">{{ resume().stations }}</dd></div>
+      <div><dt>Actives</dt><dd class="num ok">{{ resume().actives }}</dd></div>
+      <div><dt>Capteurs</dt><dd class="num">{{ resume().capteurs }}</dd></div>
+      <div><dt>En panne</dt><dd class="num" [class.ko]="resume().enPanne > 0">{{ resume().enPanne }}</dd></div>
+    </dl>
+  </header>
+
+  @if (modeDemo()) {
+    <div class="notice warn" role="status">
+      <app-icon name="alert" />
+      <p>La Gateway (port 8085) ne répond pas : la page affiche des stations de démonstration. Vos modifications ne sont pas enregistrées.</p>
+      <button class="btn small" type="button" (click)="charger()">Réessayer</button>
+    </div>
+  }
+  @if (erreur(); as message) {
+    <div class="notice error" role="alert">
+      <app-icon name="alert" />
+      <p>{{ message }}</p>
+      <button class="btn small" type="button" (click)="erreur.set(null)">Fermer</button>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="Filtrer les stations">
+      <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'toutes'" (click)="filtre.set('toutes')">
+        Toutes <span class="count">{{ compteurs().toutes }}</span>
+      </button>
+      <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'actives'" (click)="filtre.set('actives')">
+        Actives <span class="count">{{ compteurs().actives }}</span>
+      </button>
+      <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'inactives'" (click)="filtre.set('inactives')">
+        Désactivées <span class="count">{{ compteurs().inactives }}</span>
+      </button>
+    </div>
+    <label class="search">
+      <app-icon name="search" [size]="16" />
+      <input class="input" type="search" placeholder="Rechercher un nom ou une ville"
+             [value]="recherche()" (input)="recherche.set($any($event.target).value)" aria-label="Rechercher une station" />
+    </label>
+  </div>
+
+  <div class="st-layout">
+    <!-- Cartes des stations -->
+    <div class="st-list">
+      @if (chargement()) {
+        <div class="panel empty"><app-icon name="refresh" [size]="28" /><p>Chargement des stations…</p></div>
+      } @else if (filtrees().length === 0) {
+        <div class="panel empty">
+          <app-icon name="station" [size]="32" />
+          @if (stations().length === 0) {
+            <p>Aucune station pour l'instant. Ajoutez la première station du réseau.</p>
+            <button class="btn primary" type="button" (click)="ouvrirCreation()"><app-icon name="plus" /> Ajouter une station</button>
+          } @else {
+            <p>Aucune station ne correspond à « {{ recherche() }} ».</p>
+          }
+        </div>
+      } @else {
+        <div class="cards">
+          @for (s of filtrees(); track s.id) {
+            <button type="button" class="st-card" [class.selected]="s.id === selectionId()" [class.off]="!s.active"
+                    (click)="selectionner(s)" [attr.aria-pressed]="s.id === selectionId()">
+              <span class="st-card-head">
+                <span class="st-card-name">
+                  <strong>{{ s.nom }}</strong>
+                  <small><app-icon name="pin" [size]="13" /> {{ s.ville }}</small>
+                </span>
+                @if (s.active) { <span class="badge ok">Active</span> }
+                @else { <span class="badge off">Désactivée</span> }
+              </span>
+
+              <span class="st-card-meta num">
+                <span>{{ s.latitude | number: '1.3-3' }}° N</span>
+                <span>{{ s.longitude | number: '1.3-3' }}° E</span>
+                <span>{{ s.altitude === null ? '– m' : s.altitude + ' m' }}</span>
+              </span>
+
+              <span class="st-card-sensors">
+                @for (c of s.capteurs; track c.id) {
+                  <span class="sensor-dot" [class.panne]="c.etat === 'EN_PANNE'"
+                        [title]="typeLabel[c.type] + (c.etat === 'EN_PANNE' ? ' : en panne' : '')">
+                    <app-icon [name]="iconeType[c.type]" [size]="15" />
+                  </span>
+                } @empty {
+                  <span class="no-sensor">Aucun capteur</span>
+                }
+                @if (capteursEnPanne(s); as n) {
+                  <span class="panne-label">{{ n }} en panne</span>
+                }
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Détail -->
+    <aside class="st-detail" id="st-detail">
+      @if (selection(); as s) {
+        <div class="detail-top" [class.off]="!s.active">
+          <div class="detail-head">
+            <div>
+              <h2>{{ s.nom }}</h2>
+              <p><app-icon name="pin" [size]="14" /> {{ s.ville }}</p>
+            </div>
+            @if (s.active) { <span class="badge ok">Active</span> } @else { <span class="badge off">Désactivée</span> }
+          </div>
+
+          <div class="detail-geo">
+            <svg viewBox="0 0 200 300" class="net-map" role="img" [attr.aria-label]="'Position de ' + s.nom + ' dans le réseau'">
+              @for (g of [60, 120, 180, 240]; track g) {
+                <line class="grat" x1="0" x2="200" [attr.y1]="g" [attr.y2]="g" />
+              }
+              @for (g of [50, 100, 150]; track g) {
+                <line class="grat" y1="0" y2="300" [attr.x1]="g" [attr.x2]="g" />
+              }
+              @for (p of points(); track p.id) {
+                @if (p.id !== s.id) {
+                  <circle class="pt" [class.inactive]="!p.active" [attr.cx]="p.x" [attr.cy]="p.y" r="5" />
+                }
+              }
+              @for (p of points(); track p.id) {
+                @if (p.id === s.id) {
+                  <circle class="pulse" [attr.cx]="p.x" [attr.cy]="p.y" r="10" />
+                  <circle class="current" [attr.cx]="p.x" [attr.cy]="p.y" r="8" />
+                }
+              }
+            </svg>
+
+            <dl>
+              <div><dt>Latitude</dt><dd class="num">{{ s.latitude | number: '1.3-4' }}°</dd></div>
+              <div><dt>Longitude</dt><dd class="num">{{ s.longitude | number: '1.3-4' }}°</dd></div>
+              <div><dt>Altitude</dt><dd class="num">{{ s.altitude === null ? '–' : s.altitude + ' m' }}</dd></div>
+              <div><dt>Installée le</dt><dd>{{ s.dateInstallation ? (s.dateInstallation | date: 'd MMM y') : '–' }}</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="detail-body">
+          <div class="section-head">
+            <h3>Capteurs</h3>
+            <span class="muted">{{ s.capteurs.length }} installé{{ s.capteurs.length > 1 ? 's' : '' }}</span>
+          </div>
+
+          @if (s.capteurs.length === 0) {
+            <p class="muted small">Aucun capteur. Ajoutez-en un ci-dessous.</p>
+          }
+          <ul class="capteurs">
+            @for (c of s.capteurs; track c.id) {
+              <li [class.panne]="c.etat === 'EN_PANNE'">
+                <span class="cap-icon"><app-icon [name]="iconeType[c.type]" [size]="18" /></span>
+                <span class="cap-type">{{ typeLabel[c.type] }} <small>{{ c.unite }}</small></span>
+                <button class="cap-etat" type="button" (click)="basculerEtat(s, c)" [disabled]="!s.active"
+                        [title]="c.etat === 'ACTIF' ? 'Signaler en panne' : 'Remettre en service'">
+                  {{ c.etat === 'ACTIF' ? 'Actif' : 'En panne' }}
+                </button>
+              </li>
+            }
+          </ul>
+
+          @if (s.active) {
+            <form class="add-capteur" [formGroup]="capteurForm" (ngSubmit)="ajouterCapteur(s)">
+              <select class="select" formControlName="type" (change)="changerType()" aria-label="Type de capteur">
+                @for (t of types; track t) { <option [value]="t">{{ typeLabel[t] }}</option> }
+              </select>
+              <input class="input" formControlName="unite" aria-label="Unité" />
+              <button class="btn small" type="submit"><app-icon name="plus" [size]="16" /> Ajouter</button>
+            </form>
+
+            <div class="detail-actions">
+              <button class="btn" type="button" (click)="ouvrirModification(s)"><app-icon name="edit" /> Modifier</button>
+              @if (!confirmerDesactivation()) {
+                <button class="btn danger" type="button" (click)="confirmerDesactivation.set(true)"><app-icon name="power" /> Désactiver</button>
+              } @else {
+                <div class="confirm">
+                  <p>Désactiver {{ s.nom }} ? Les services abonnés seront prévenus.</p>
+                  <div>
+                    <button class="btn small" type="button" (click)="confirmerDesactivation.set(false)">Annuler</button>
+                    <button class="btn small danger solid" type="button" (click)="desactiver(s)">Désactiver</button>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="off-note"><app-icon name="power" [size]="16" /> Station désactivée : elle ne transmet plus de relevés.</p>
+          }
+        </div>
+      } @else {
+        <div class="empty"><app-icon name="station" [size]="28" /><p>Sélectionnez une station pour voir ses capteurs.</p></div>
+      }
+    </aside>
+  </div>
+</section>
+
+<!-- Formulaire latéral -->
+@if (formulaire(); as mode) {
+  <div class="drawer-scrim" (click)="fermerFormulaire()"></div>
+  <form class="drawer" [formGroup]="form" (ngSubmit)="enregistrer()" role="dialog" aria-modal="true"
+        [attr.aria-label]="mode === 'creer' ? 'Ajouter une station' : 'Modifier la station'">
+    <header class="drawer-head">
+      <span class="st-mark small"><app-icon [name]="mode === 'creer' ? 'plus' : 'edit'" [size]="20" /></span>
+      <div>
+        <h2>{{ mode === 'creer' ? 'Ajouter une station' : 'Modifier la station' }}</h2>
+        <p>{{ mode === 'creer' ? 'La station sera active dès sa création.' : 'Les capteurs ne sont pas modifiés.' }}</p>
+      </div>
+      <button class="icon-btn" type="button" (click)="fermerFormulaire()" aria-label="Fermer"><app-icon name="x" /></button>
+    </header>
+
+    <div class="drawer-body">
+      @if (erreurFormulaire(); as message) {
+        <div class="notice error" role="alert"><app-icon name="alert" /><p>{{ message }}</p></div>
+      }
+
+      <fieldset class="form-section">
+        <legend>Identité</legend>
+        <div class="form-grid">
+          <label class="field full">
+            Nom de la station
+            <input class="input" formControlName="nom" placeholder="Ex. Tunis-Carthage" [class.invalid]="invalide('nom')" />
+            @if (invalide('nom')) { <span class="error">Le nom est obligatoire.</span> }
+          </label>
+          <label class="field full">
+            Ville
+            <input class="input" formControlName="ville" placeholder="Ex. Tunis" [class.invalid]="invalide('ville')" />
+            @if (invalide('ville')) { <span class="error">La ville est obligatoire.</span> }
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>Position</legend>
+        <div class="form-grid">
+          <label class="field">
+            Latitude
+            <input class="input num" type="number" step="0.0001" formControlName="latitude" placeholder="36.851" [class.invalid]="invalide('latitude')" />
+            @if (invalide('latitude')) { <span class="error">Entre -90 et 90.</span> }
+          </label>
+          <label class="field">
+            Longitude
+            <input class="input num" type="number" step="0.0001" formControlName="longitude" placeholder="10.227" [class.invalid]="invalide('longitude')" />
+            @if (invalide('longitude')) { <span class="error">Entre -180 et 180.</span> }
+          </label>
+          <label class="field">
+            Altitude en mètres (facultatif)
+            <input class="input num" type="number" formControlName="altitude" placeholder="4" />
+          </label>
+          <label class="field">
+            Date d'installation
+            <input class="input" type="date" formControlName="dateInstallation" [max]="aujourdhui" />
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <footer>
+      <button class="btn" type="button" (click)="fermerFormulaire()">Annuler</button>
+      <button class="btn primary" type="submit" [disabled]="envoi()">
+        <app-icon name="check" /> {{ mode === 'creer' ? 'Créer la station' : 'Enregistrer' }}
+      </button>
+    </footer>
+  </form>
+}
+
+@if (toast(); as message) {
+  <div class="toast" role="status"><app-icon name="check" /> {{ message }}</div>
+}

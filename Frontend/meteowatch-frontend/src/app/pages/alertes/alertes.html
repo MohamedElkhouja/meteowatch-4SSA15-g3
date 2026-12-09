@@ -1,0 +1,202 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="title"><span class="page-icon" data-tone="rouge"><app-icon name="alert" [size]="22" /></span>Alertes</h1>
+      <p>Les vigilances déclenchées quand un relevé dépasse un seuil. Clôturer une alerte prévient les abonnés que le danger est passé.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn" type="button" (click)="charger()" [disabled]="chargement()">
+        <app-icon name="refresh" /> Actualiser
+      </button>
+      <button class="btn primary" type="button" (click)="ouvrirCreation()">
+        <app-icon name="plus" /> Nouvelle alerte
+      </button>
+    </div>
+  </header>
+
+  @if (modeDemo() && messagePanne(); as message) {
+    <div class="notice warn" role="status">
+      <app-icon name="alert" />
+      <p>
+        <strong>{{ panne() === 'fallback' ? 'Fallback de la Gateway' : 'Gateway injoignable' }} :</strong>
+        {{ message }} Les données affichées sont des données de démonstration.
+      </p>
+      <button class="btn small" type="button" (click)="charger()">Réessayer</button>
+    </div>
+  }
+
+  @if (erreur(); as message) {
+    <div class="notice error" role="alert">
+      <app-icon name="alert" />
+      <p>{{ message }}</p>
+      <button class="btn small" type="button" (click)="erreur.set(null)">Fermer</button>
+    </div>
+  }
+
+  <div class="levels" role="group" aria-label="Filtrer par niveau">
+    <button type="button" class="level all" [attr.aria-pressed]="filtre() === 'TOUTES'" (click)="filtre.set('TOUTES')">
+      <strong class="num">{{ ouvertes().length }}</strong>
+      <span>en cours</span>
+    </button>
+    @for (n of niveaux; track n) {
+      <button type="button" class="level" [class]="'vig-' + n" [attr.aria-pressed]="filtre() === n" (click)="filtre.set(n)">
+        <strong class="num">{{ compter(n) }}</strong>
+        <span>{{ niveauLabel[n] }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="list-head">
+    <h2>{{ visibles().length }} alerte{{ visibles().length > 1 ? 's' : '' }}</h2>
+    <label class="switch">
+      <input type="checkbox" [checked]="voirCloturees()" (change)="voirCloturees.set($any($event.target).checked)" />
+      Afficher les alertes clôturées ({{ nbCloturees() }})
+    </label>
+  </div>
+
+  <ul class="alertes">
+    @for (a of visibles(); track a.id) {
+      <li [class]="'vig-' + a.niveau" [class.cloturee]="a.statut === 'CLOTUREE'">
+        <div class="a-level">
+          <app-icon name="alert" [size]="20" />
+          <span>{{ niveauLabel[a.niveau] }}</span>
+        </div>
+        <div class="a-body">
+          <h3>{{ a.phenomene }}@if (a.region) {, {{ a.region }}}</h3>
+          @if (a.message) { <p>{{ a.message }}</p> }
+          @if (a.debut && a.fin) {
+            <p class="a-meta">
+              {{ a.statut === 'CLOTUREE' ? 'Ouverte le' : 'Du' }} {{ a.debut | date: 'd MMM, HH:mm' }}
+              {{ a.statut === 'CLOTUREE' ? '· clôturée le' : 'au' }} {{ a.fin | date: 'd MMM, HH:mm' }}
+            </p>
+          } @else if (a.debut) {
+            <p class="a-meta">Ouverte le {{ a.debut | date: 'd MMM y, HH:mm' }}</p>
+          } @else if (a.fin) {
+            <p class="a-meta">Clôturée le {{ a.fin | date: 'd MMM y, HH:mm' }}</p>
+          }
+          @if (!modeDemo()) {
+            <p class="a-meta">
+              n° {{ a.id }}
+              @if (a.niveauBrut && a.niveauBrut.toUpperCase() !== a.niveau) { · niveau saisi : {{ a.niveauBrut }} }
+              @if (a.emailAdmin) { · {{ a.emailAdmin }} }
+            </p>
+          }
+        </div>
+        <div class="a-actions">
+          @if (aSupprimer() === a.id) {
+            <div class="confirm" role="alert">
+              <span>Supprimer cette alerte ?</span>
+              <div>
+                <button class="btn small" type="button" (click)="aSupprimer.set(null)">Annuler</button>
+                <button class="btn small danger solid" type="button" (click)="supprimer(a)">Supprimer</button>
+              </div>
+            </div>
+          } @else if (aCloturer() === a.id) {
+            <div class="confirm cloture" role="alert">
+              <span>Clôturer cette alerte ? Le danger est passé.</span>
+              <div>
+                <button class="btn small" type="button" (click)="aCloturer.set(null)">Annuler</button>
+                <button class="btn small primary" type="button" (click)="cloturer(a)"><app-icon name="check" [size]="16" /> Clôturer</button>
+              </div>
+            </div>
+          } @else if (a.statut === 'CLOTUREE') {
+            <span class="badge off">Clôturée</span>
+            <button class="btn small" type="button" (click)="rouvrir(a)" title="Le danger revient : l'alerte repasse en cours">
+              <app-icon name="refresh" [size]="16" /> Rouvrir
+            </button>
+            <button class="icon-btn danger" type="button" (click)="aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
+              <app-icon name="x" [size]="16" />
+            </button>
+          } @else {
+            <button class="icon-btn" type="button" (click)="ouvrirModification(a)" aria-label="Modifier l'alerte" title="Modifier">
+              <app-icon name="edit" [size]="16" />
+            </button>
+            <button class="btn small" type="button" (click)="aSupprimer.set(null); aCloturer.set(a.id)"><app-icon name="check" [size]="16" /> Clôturer</button>
+            <button class="icon-btn danger" type="button" (click)="aCloturer.set(null); aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
+              <app-icon name="x" [size]="16" />
+            </button>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="vide">
+        <div class="empty">
+          <app-icon name="check" [size]="28" />
+          <p>{{ chargement() ? 'Chargement des alertes…' : 'Aucune alerte pour ce niveau.' }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (modeDemo()) {
+    <app-demo-banner service="alert-service" [port]="8082" base="PostgreSQL alert_db" responsable="Linda Nebily" />
+  } @else if (!chargement()) {
+    <div class="notice"><app-icon name="check" /> Les alertes viennent d'alert-service (port 8082), en direct via l'API Gateway (port 8080).</div>
+  }
+</section>
+
+@if (formulaire(); as mode) {
+  <div class="drawer-scrim" (click)="fermerFormulaire()"></div>
+  <form class="drawer" [formGroup]="form" (ngSubmit)="enregistrer()" role="dialog" aria-modal="true"
+        [attr.aria-label]="mode === 'creer' ? 'Nouvelle alerte' : 'Modifier l\'alerte'">
+    <header class="drawer-head">
+      <span class="page-icon" data-tone="rouge"><app-icon [name]="mode === 'creer' ? 'plus' : 'edit'" [size]="20" /></span>
+      <div>
+        <h2>{{ mode === 'creer' ? 'Nouvelle alerte' : 'Modifier l\'alerte' }}</h2>
+        <p>{{ modeDemo() ? 'Mode démonstration : rien n\'est envoyé au serveur.' : 'Enregistrée dans alert-service via la Gateway.' }}</p>
+      </div>
+      <button class="icon-btn" type="button" (click)="fermerFormulaire()" aria-label="Fermer"><app-icon name="x" /></button>
+    </header>
+
+    <div class="drawer-body">
+      @if (erreurFormulaire(); as message) {
+        <div class="notice error" role="alert"><app-icon name="alert" /><p>{{ message }}</p></div>
+      }
+
+      <fieldset class="form-section">
+        <legend>Alerte</legend>
+        <label class="field">
+          Titre
+          <input class="input" formControlName="titre" placeholder="Ex. Vents violents" [class.invalid]="invalide('titre')" />
+          @if (invalide('titre')) { <span class="error">Le titre est obligatoire (120 caractères maximum).</span> }
+        </label>
+        <label class="field">
+          Description
+          <textarea class="input" rows="4" formControlName="description" placeholder="Ex. Rafales jusqu'à 90 km/h sur le Cap Bon."></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>Niveau de vigilance</legend>
+        <div class="niveaux" role="radiogroup" aria-label="Niveau de vigilance">
+          @for (n of niveaux; track n) {
+            <label class="niveau" [class]="'vig-' + n">
+              <input type="radio" formControlName="niveau" [value]="n" />
+              <span>{{ niveauLabel[n] }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>Contact</legend>
+        <label class="field">
+          Email de l'administrateur (facultatif)
+          <input class="input" type="email" formControlName="emailAdmin" placeholder="admin@meteowatch.tn" [class.invalid]="invalide('emailAdmin')" />
+          @if (invalide('emailAdmin')) { <span class="error">Adresse email invalide.</span> }
+        </label>
+      </fieldset>
+    </div>
+
+    <footer>
+      <button class="btn" type="button" (click)="fermerFormulaire()">Annuler</button>
+      <button class="btn primary" type="submit" [disabled]="envoi()">
+        <app-icon name="check" /> {{ mode === 'creer' ? 'Créer l\'alerte' : 'Enregistrer' }}
+      </button>
+    </footer>
+  </form>
+}
+
+@if (toast(); as message) {
+  <div class="toast" role="status"><app-icon name="check" /> {{ message }}</div>
+}

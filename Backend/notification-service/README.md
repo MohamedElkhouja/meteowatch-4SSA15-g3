@@ -34,3 +34,16 @@ Base : **MySQL** — historique transactionnel (statut d'envoi, lu / non lu) et 
 | Consomme | alert-service | async (RabbitMQ) | `alert.triggered` | message conservé dans la file |
 | Appelle | user-service | OpenFeign (sync) | abonnés + canaux de la région | retry puis notification PENDING rejouée |
 | Appelle | serveur SMTP / push | sync | envoi | statut FAILED, nouvelle tentative |
+## Enregistrement dans Eureka
+
+Instance 1 (port 8084) :
+```
+.\.venv\Scripts\python.exe main.py
+```
+
+Instance 2 (port 8094) :
+```
+$env:PORT=8094; .\.venv\Scripts\python.exe main.py
+```
+
+![Dashboard Eureka](../../Documentation/Diagrams/notification-service/eureka-dashboard.png)

@@ -1,0 +1,31 @@
+.semaine { list-style: none; margin: 0; padding: 0; }
+.semaine li {
+  display: grid; grid-template-columns: 140px minmax(130px, 1fr) 72px minmax(180px, 1.4fr); gap: 16px; align-items: center;
+  padding: 14px 22px; border-top: 1px solid var(--line);
+}
+.semaine li.today { background: var(--sea-soft); }
+.jour { font-weight: 600; }
+.jour::first-letter { text-transform: uppercase; }
+.ciel { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
+.ciel[data-ciel='sun'] app-icon { color: #e0a100; }
+.ciel[data-ciel='cloudSun'] app-icon { color: #d99a1e; }
+.ciel[data-ciel='rain'] app-icon, .ciel[data-ciel='storm'] app-icon { color: var(--sea); }
+.pluie { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; }
+.pluie.forte { color: var(--sea); font-weight: 600; }
+
+.temps { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 10px; }
+.t-min { color: var(--muted); text-align: right; }
+.t-max { font-weight: 600; }
+.range { position: relative; height: 6px; border-radius: 3px; background: #e2eaee; }
+.range i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--sky), var(--vig-orange)); }
+
+.compare th, .compare td { padding: 9px 8px; }
+.compare .ecart { color: var(--vig-orange); font-weight: 600; }
+.fiab { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.fiab strong { color: var(--text); }
+
+@media (max-width: 760px) {
+  .semaine li { grid-template-columns: 1fr auto; row-gap: 6px; padding: 12px 16px; }
+  .pluie { justify-self: end; }
+  .temps { grid-column: 1 / -1; }
+}

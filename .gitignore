@@ -8,3 +8,18 @@ node_modules/
 dist/
 .env
 .DS_Store
+
+# IntelliJ / Eclipse / build
+*.iws
+*.ipr
+out/
+build/
+HELP.md
+
+# Variables d'environnement locales
+.env.*
+!.env.example
+
+# Fichiers systeme Windows
+desktop.ini
+Thumbs.db
