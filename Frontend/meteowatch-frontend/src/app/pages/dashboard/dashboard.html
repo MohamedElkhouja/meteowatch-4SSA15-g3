@@ -1,0 +1,114 @@
+<section class="page">
+  <header class="hero">
+    <svg class="isobars" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <path d="M-20 250 C 120 180, 260 300, 420 220 S 700 120, 840 190" />
+      <path d="M-20 200 C 140 130, 280 250, 440 170 S 700 70, 840 140" />
+      <path d="M-20 150 C 160 80, 300 200, 460 120 S 700 20, 840 90" />
+      <path d="M-20 100 C 180 30, 320 150, 480 70 S 700 -30, 840 40" />
+      <path d="M-20 300 C 100 230, 240 350, 400 270 S 700 170, 840 240" />
+    </svg>
+
+    <div class="hero-main">
+      <p class="hero-date">{{ maintenant | date: 'EEEE d MMMM y' }}, {{ maintenant | date: 'HH:mm' }}</p>
+      <h1>Bulletin national</h1>
+      <p class="hero-lead">Vigilance en cours sur le nord du pays : pluies orageuses sur Bizerte et le Cap Bon.</p>
+
+      <div class="national" role="img" aria-label="Répartition nationale des niveaux de vigilance">
+        @for (r of repartition(); track r.niveau) {
+          <span [class]="'vig-' + r.niveau" [style.flex-grow]="r.pct">
+            <strong>{{ r.n }}</strong> {{ niveauLabel[r.niveau] | lowercase }}
+          </span>
+        }
+      </div>
+      <p class="national-caption">Gouvernorats par niveau de vigilance</p>
+
+      <div class="hero-actions">
+        <a class="btn on-dark" routerLink="/alertes"><app-icon name="alert" /> Voir les alertes</a>
+        <a class="btn primary" routerLink="/stations"><app-icon name="station" /> Gérer les stations</a>
+      </div>
+    </div>
+
+    <aside class="hero-now" aria-label="Météo actuelle à Tunis-Carthage">
+      <p class="now-place"><app-icon name="pin" [size]="15" /> Tunis-Carthage, maintenant</p>
+      <div class="now-temp">
+        <app-icon name="cloudSun" [size]="54" />
+        <strong class="num">{{ tempActuelle | number: '1.0-0' }}°</strong>
+      </div>
+      <p class="now-sky">Éclaircies, rafales en soirée</p>
+      <dl class="now-facts">
+        <div><dt>Min</dt><dd class="num">{{ tempMin | number: '1.0-0' }}°</dd></div>
+        <div><dt>Max</dt><dd class="num">{{ tempMax | number: '1.0-0' }}°</dd></div>
+        <div><dt>Vent</dt><dd class="num">38 km/h</dd></div>
+        <div><dt>Humidité</dt><dd class="num">72 %</dd></div>
+      </dl>
+    </aside>
+  </header>
+
+  <div class="stats">
+    @for (c of chiffres(); track c.libelle) {
+      <a class="stat stat-link" [routerLink]="c.lien" [attr.data-tone]="c.ton">
+        <span class="stat-icon"><app-icon [name]="c.icone" [size]="20" /></span>
+        <span class="stat-text">
+          <strong>{{ c.valeur | number }}</strong>
+          <span>{{ c.libelle }}</span>
+        </span>
+      </a>
+    }
+  </div>
+
+  <div class="grid-3-1">
+    <!-- Carte de vigilance : les gouvernorats du nord au sud -->
+    <article class="panel bulletin" [class]="'vig-' + niveauMax()">
+      <div class="panel-head">
+        <div>
+          <h2>Vigilance par gouvernorat</h2>
+          <p>Du nord au sud, comme sur la carte.</p>
+        </div>
+        <span class="badge vig" [class]="'vig-' + niveauMax()">Niveau max : {{ niveauLabel[niveauMax()] }}</span>
+      </div>
+
+      <ol class="regions">
+        @for (r of regions; track r.gouvernorat) {
+          <li [class]="'vig-' + r.niveau">
+            <span class="region-name">{{ r.gouvernorat }}</span>
+            <span class="region-phen">{{ r.phenomene }}</span>
+            <span class="region-temp num">{{ r.temperature }}°</span>
+          </li>
+        }
+      </ol>
+    </article>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>Alertes en cours</h2>
+        <a routerLink="/alertes">Tout voir</a>
+      </div>
+      <ul class="alert-list">
+        @for (a of alertesOuvertes; track a.id) {
+          <li [class]="'vig-' + a.niveau">
+            <div>
+              <strong>{{ a.region }}</strong>
+              <span>{{ a.phenomene }}</span>
+            </div>
+            <span class="badge vig plain" [class]="'vig-' + a.niveau">{{ niveauLabel[a.niveau] }}</span>
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+
+  <article class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Tunis-Carthage, dernières 24 heures</h2>
+        <p>Température prévue et température mesurée. Écart moyen : {{ ecartMoyen }} °C.</p>
+      </div>
+    </div>
+    <app-line-chart [series]="series" [labels]="heures" unite="°" titre="Température prévue et relevée à Tunis-Carthage" />
+  </article>
+
+  @if (stationsReelles()) {
+    <div class="notice"><app-icon name="check" /> Le nombre de stations et de capteurs vient de station-service, en direct.</div>
+  }
+  <app-demo-banner service="analytics-service" [port]="8087" base="stats_db" responsable="toute l'équipe" />
+</section>

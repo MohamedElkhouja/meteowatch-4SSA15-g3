@@ -1,0 +1,76 @@
+<div class="shell" [class.menu-ouvert]="menuOuvert()">
+  <aside class="sidebar" aria-label="Navigation">
+    <a class="brand" routerLink="/tableau-de-bord" (click)="menuOuvert.set(false)">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#1c5fa8" />
+        <path d="M6 22c4-5 8-5 12 0s8 5 12 0 6-4 6-4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M6 28c4-5 8-5 12 0s8 5 12 0" fill="none" stroke="#9fd0f0" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="26" cy="13" r="4.5" fill="#ffd166" />
+      </svg>
+      <span>
+        <strong>MeteoWatch</strong>
+        <small>Réseau météo de Tunisie</small>
+      </span>
+    </a>
+
+    <nav>
+      <p class="nav-title">Observation</p>
+      @for (lien of suivi; track lien.chemin) {
+        <a class="nav-link" [routerLink]="lien.chemin" routerLinkActive="active" ariaCurrentWhenActive="page"
+           [title]="lien.service" (click)="menuOuvert.set(false)">
+          <app-icon [name]="lien.icone" />
+          <span>{{ lien.libelle }}</span>
+          @if (lien.branche) { <i class="live" title="Branché sur l'API"></i> }
+        </a>
+      }
+
+      <p class="nav-title">Vigilance</p>
+      @for (lien of vigilance; track lien.chemin) {
+        <a class="nav-link" [routerLink]="lien.chemin" routerLinkActive="active" ariaCurrentWhenActive="page"
+           [title]="lien.service" (click)="menuOuvert.set(false)">
+          <app-icon [name]="lien.icone" />
+          <span>{{ lien.libelle }}</span>
+        </a>
+      }
+    </nav>
+
+    <footer class="sidebar-foot">
+      <strong>Équipe Tigers</strong>
+      <span>AWD 2026-2027, 4SSA15 G3</span>
+    </footer>
+  </aside>
+
+  <div class="scrim" (click)="menuOuvert.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" (click)="menuOuvert.set(true)" aria-label="Ouvrir le menu">
+        <app-icon name="menu" [size]="20" />
+      </button>
+
+      <p class="today">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
+
+      <button type="button" class="gateway" [attr.data-etat]="etatApi()" (click)="verifierConnexion()"
+              title="Cliquer pour vérifier la connexion">
+        <i></i>
+        @switch (etatApi()) {
+          @case ('connecte') { Gateway connectée }
+          @case ('hors-ligne') { Gateway hors ligne }
+          @default { Connexion… }
+        }
+      </button>
+
+      <div class="user">
+        <span class="avatar" aria-hidden="true">MH</span>
+        <span class="user-text">
+          <strong>Maha Hammami</strong>
+          <small>Administratrice</small>
+        </span>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

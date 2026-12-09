@@ -1,0 +1,65 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="title"><span class="page-icon" data-tone="orange"><app-icon name="thermometer" [size]="22" /></span>Relevés</h1>
+      <p>Les mesures transmises par les capteurs toutes les deux heures. Un relevé n'est enregistré que si sa station existe dans station-service.</p>
+    </div>
+    <label class="field station-pick">
+      Station
+      <select class="select" [value]="station()" (change)="station.set($any($event.target).value)">
+        @for (s of stations; track s.nom) { <option [value]="s.nom">{{ s.nom }}</option> }
+      </select>
+    </label>
+  </header>
+
+  <div class="now">
+    <div class="now-main">
+      <span class="muted">Dernier relevé à {{ resume().dernier.date | date: 'HH:mm' }}</span>
+      <strong class="num">{{ resume().dernier.temperature | number: '1.1-1' }}<sup>°C</sup></strong>
+      <span class="muted">Min {{ resume().min | number: '1.1-1' }}° / max {{ resume().max | number: '1.1-1' }}° sur 24 h</span>
+    </div>
+    <ul class="now-list">
+      <li><app-icon name="droplet" /> <span>Humidité</span> <strong class="num">{{ resume().dernier.humidite }} %</strong></li>
+      <li><app-icon name="gauge" /> <span>Pression</span> <strong class="num">{{ resume().dernier.pression | number: '1.0-1' }} hPa</strong></li>
+      <li><app-icon name="wind" /> <span>Vent max 24 h</span> <strong class="num">{{ resume().ventMax }} km/h</strong></li>
+      <li><app-icon name="rain" /> <span>Pluie 24 h</span> <strong class="num">{{ resume().pluie | number: '1.0-1' }} mm</strong></li>
+    </ul>
+  </div>
+
+  <article class="panel">
+    <div class="panel-head"><h2>Température sur 24 heures</h2></div>
+    <app-line-chart [series]="series()" [labels]="heures()" unite="°" [titre]="'Température à ' + station()" />
+  </article>
+
+  <article class="panel flush">
+    <div class="panel-head"><h2>Historique</h2><p>{{ releves().length }} relevés</p></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date et heure</th>
+            <th class="num">Température</th>
+            <th class="num">Humidité</th>
+            <th class="num">Pression</th>
+            <th class="num">Vent</th>
+            <th class="num">Pluie</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of releves().slice().reverse(); track r.date) {
+            <tr>
+              <td>{{ r.date | date: 'EEE d MMM, HH:mm' }}</td>
+              <td class="num">{{ r.temperature | number: '1.1-1' }} °C</td>
+              <td class="num">{{ r.humidite }} %</td>
+              <td class="num">{{ r.pression | number: '1.1-1' }} hPa</td>
+              <td class="num">{{ r.vent }} km/h</td>
+              <td class="num">{{ r.pluie ? (r.pluie | number: '1.1-1') + ' mm' : '–' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <app-demo-banner service="readings-service" [port]="8084" base="MongoDB observation_db" responsable="Ramzi Ben Hmida" />
+</section>

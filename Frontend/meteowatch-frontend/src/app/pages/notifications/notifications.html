@@ -1,0 +1,42 @@
+<section class="page narrow">
+  <header class="page-head">
+    <div>
+      <h1 class="title"><span class="page-icon" data-tone="sea"><app-icon name="bell" [size]="22" /></span>Notifications</h1>
+      <p>Messages envoyés aux abonnés par email ou par notification push, à chaque alerte reçue depuis RabbitMQ.</p>
+    </div>
+    <button class="btn" type="button" (click)="toutMarquer()" [disabled]="nonLues() === 0">
+      <app-icon name="check" /> Tout marquer comme lu
+    </button>
+  </header>
+
+  <div class="chips" role="group" aria-label="Filtrer les notifications">
+    <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'toutes'" (click)="filtre.set('toutes')">
+      Toutes <span class="count">{{ notifications().length }}</span>
+    </button>
+    <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'non-lues'" (click)="filtre.set('non-lues')">
+      Non lues <span class="count">{{ nonLues() }}</span>
+    </button>
+  </div>
+
+  <ul class="feed panel flush">
+    @for (n of visibles(); track n.id) {
+      <li [class.unread]="!n.lue" [class]="'vig-' + n.niveau">
+        <span class="canal" [title]="n.canal === 'EMAIL' ? 'Email' : 'Notification push'">
+          <app-icon [name]="n.canal === 'EMAIL' ? 'mail' : 'phone'" />
+        </span>
+        <div class="n-body">
+          <h3>{{ n.titre }}</h3>
+          <p>{{ n.message }}</p>
+          <time class="muted">{{ n.date | date: 'EEEE d MMM, HH:mm' }}</time>
+        </div>
+        @if (!n.lue) {
+          <button class="btn small" type="button" (click)="marquerLue(n)">Marquer comme lu</button>
+        }
+      </li>
+    } @empty {
+      <li class="vide"><div class="empty"><app-icon name="bell" [size]="28" /><p>Aucune notification non lue.</p></div></li>
+    }
+  </ul>
+
+  <app-demo-banner service="notification-service" [port]="8086" base="MongoDB notification_db" responsable="Mohamed Taher Elkhouja" />
+</section>

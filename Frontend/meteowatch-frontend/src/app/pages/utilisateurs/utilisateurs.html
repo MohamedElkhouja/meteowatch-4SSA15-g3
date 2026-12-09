@@ -1,0 +1,79 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="title"><span class="page-icon" data-tone="vert"><app-icon name="users" [size]="22" /></span>Utilisateurs et abonnements</h1>
+      <p>Les comptes sont gérés par Keycloak. Chaque citoyen choisit les régions pour lesquelles il veut recevoir les alertes.</p>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="Filtrer par rôle">
+      <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'TOUS'" (click)="filtre.set('TOUS')">
+        Tous <span class="count">{{ utilisateurs.length }}</span>
+      </button>
+      @for (r of roles; track r) {
+        <button class="chip" type="button" [attr.aria-pressed]="filtre() === r" (click)="filtre.set(r)">
+          {{ roleLabel[r] }} <span class="count">{{ compter(r) }}</span>
+        </button>
+      }
+    </div>
+    <label class="search">
+      <app-icon name="search" [size]="16" />
+      <input class="input" type="search" placeholder="Rechercher un nom ou un email"
+             [value]="recherche()" (input)="recherche.set($any($event.target).value)" aria-label="Rechercher un utilisateur" />
+    </label>
+  </div>
+
+  <div class="grid-3-1">
+    <article class="panel flush">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Régions suivies</th><th>Compte</th></tr></thead>
+          <tbody>
+            @for (u of visibles(); track u.id) {
+              <tr>
+                <td>
+                  <div class="person">
+                    <span class="avatar" [attr.data-role]="u.role">{{ initiales(u.nom) }}</span>
+                    <span><strong>{{ u.nom }}</strong><small>{{ u.email }}</small></span>
+                  </div>
+                </td>
+                <td><span class="badge plain role" [attr.data-role]="u.role">{{ roleLabel[u.role] }}</span></td>
+                <td>
+                  <div class="regions">
+                    @for (r of u.regions; track r) { <span>{{ r }}</span> }
+                  </div>
+                </td>
+                <td>
+                  @if (u.actif) { <span class="badge ok">Actif</span> } @else { <span class="badge off">Suspendu</span> }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4"><div class="empty"><p>Aucun utilisateur ne correspond à cette recherche.</p></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Abonnés par région</h2>
+          <p>Destinataires d'une alerte dans la région.</p>
+        </div>
+      </div>
+      <ul class="bars">
+        @for (r of parRegion(); track r.region) {
+          <li>
+            <span>{{ r.region }}</span>
+            <span class="bar"><i [style.width.%]="r.pct"></i></span>
+            <strong class="num">{{ r.n }}</strong>
+          </li>
+        }
+      </ul>
+    </aside>
+  </div>
+
+  <app-demo-banner service="user-service" [port]="8083" base="PostgreSQL subscription_db" responsable="Chaima Amri" />
+</section>

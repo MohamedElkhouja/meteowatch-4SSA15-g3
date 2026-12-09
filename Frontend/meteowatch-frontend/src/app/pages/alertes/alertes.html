@@ -1,0 +1,58 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="title"><span class="page-icon" data-tone="rouge"><app-icon name="alert" [size]="22" /></span>Alertes</h1>
+      <p>Les vigilances déclenchées quand un relevé dépasse un seuil. Clôturer une alerte prévient les abonnés que le danger est passé.</p>
+    </div>
+  </header>
+
+  <div class="levels" role="group" aria-label="Filtrer par niveau">
+    <button type="button" class="level all" [attr.aria-pressed]="filtre() === 'TOUTES'" (click)="filtre.set('TOUTES')">
+      <strong class="num">{{ ouvertes().length }}</strong>
+      <span>en cours</span>
+    </button>
+    @for (n of niveaux; track n) {
+      <button type="button" class="level" [class]="'vig-' + n" [attr.aria-pressed]="filtre() === n" (click)="filtre.set(n)">
+        <strong class="num">{{ compter(n) }}</strong>
+        <span>{{ niveauLabel[n] }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="list-head">
+    <h2>{{ visibles().length }} alerte{{ visibles().length > 1 ? 's' : '' }}</h2>
+    <label class="switch">
+      <input type="checkbox" [checked]="voirCloturees()" (change)="voirCloturees.set($any($event.target).checked)" />
+      Afficher les alertes clôturées
+    </label>
+  </div>
+
+  <ul class="alertes">
+    @for (a of visibles(); track a.id) {
+      <li [class]="'vig-' + a.niveau" [class.cloturee]="a.statut === 'CLOTUREE'">
+        <div class="a-level">
+          <app-icon name="alert" [size]="20" />
+          <span>{{ niveauLabel[a.niveau] }}</span>
+        </div>
+        <div class="a-body">
+          <h3>{{ a.phenomene }}, {{ a.region }}</h3>
+          <p>{{ a.message }}</p>
+          <p class="a-meta">
+            Du {{ a.debut | date: 'd MMM, HH:mm' }} au {{ a.fin | date: 'd MMM, HH:mm' }}
+          </p>
+        </div>
+        <div class="a-actions">
+          @if (a.statut === 'OUVERTE') {
+            <button class="btn small" type="button" (click)="cloturer(a)"><app-icon name="check" [size]="16" /> Clôturer</button>
+          } @else {
+            <span class="badge off">Clôturée</span>
+          }
+        </div>
+      </li>
+    } @empty {
+      <li class="vide"><div class="empty"><app-icon name="check" [size]="28" /><p>Aucune alerte pour ce niveau.</p></div></li>
+    }
+  </ul>
+
+  <app-demo-banner service="alert-service" [port]="8082" base="PostgreSQL alert_db" responsable="Linda Nebily" />
+</section>
