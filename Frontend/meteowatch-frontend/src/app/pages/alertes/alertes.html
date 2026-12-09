@@ -48,12 +48,10 @@
 
   <div class="list-head">
     <h2>{{ visibles().length }} alerte{{ visibles().length > 1 ? 's' : '' }}</h2>
-    @if (modeDemo()) {
-      <label class="switch">
-        <input type="checkbox" [checked]="voirCloturees()" (change)="voirCloturees.set($any($event.target).checked)" />
-        Afficher les alertes clôturées
-      </label>
-    }
+    <label class="switch">
+      <input type="checkbox" [checked]="voirCloturees()" (change)="voirCloturees.set($any($event.target).checked)" />
+      Afficher les alertes clôturées ({{ nbCloturees() }})
+    </label>
   </div>
 
   <ul class="alertes">
@@ -68,8 +66,13 @@
           @if (a.message) { <p>{{ a.message }}</p> }
           @if (a.debut && a.fin) {
             <p class="a-meta">
-              Du {{ a.debut | date: 'd MMM, HH:mm' }} au {{ a.fin | date: 'd MMM, HH:mm' }}
+              {{ a.statut === 'CLOTUREE' ? 'Ouverte le' : 'Du' }} {{ a.debut | date: 'd MMM, HH:mm' }}
+              {{ a.statut === 'CLOTUREE' ? '· clôturée le' : 'au' }} {{ a.fin | date: 'd MMM, HH:mm' }}
             </p>
+          } @else if (a.debut) {
+            <p class="a-meta">Ouverte le {{ a.debut | date: 'd MMM y, HH:mm' }}</p>
+          } @else if (a.fin) {
+            <p class="a-meta">Clôturée le {{ a.fin | date: 'd MMM y, HH:mm' }}</p>
           }
           @if (!modeDemo()) {
             <p class="a-meta">
@@ -88,16 +91,25 @@
                 <button class="btn small danger solid" type="button" (click)="supprimer(a)">Supprimer</button>
               </div>
             </div>
+          } @else if (aCloturer() === a.id) {
+            <div class="confirm cloture" role="alert">
+              <span>Clôturer cette alerte ? Le danger est passé.</span>
+              <div>
+                <button class="btn small" type="button" (click)="aCloturer.set(null)">Annuler</button>
+                <button class="btn small primary" type="button" (click)="cloturer(a)"><app-icon name="check" [size]="16" /> Clôturer</button>
+              </div>
+            </div>
           } @else if (a.statut === 'CLOTUREE') {
             <span class="badge off">Clôturée</span>
+            <button class="icon-btn danger" type="button" (click)="aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
+              <app-icon name="x" [size]="16" />
+            </button>
           } @else {
             <button class="icon-btn" type="button" (click)="ouvrirModification(a)" aria-label="Modifier l'alerte" title="Modifier">
               <app-icon name="edit" [size]="16" />
             </button>
-            @if (modeDemo()) {
-              <button class="btn small" type="button" (click)="cloturer(a)"><app-icon name="check" [size]="16" /> Clôturer</button>
-            }
-            <button class="icon-btn danger" type="button" (click)="aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
+            <button class="btn small" type="button" (click)="aSupprimer.set(null); aCloturer.set(a.id)"><app-icon name="check" [size]="16" /> Clôturer</button>
+            <button class="icon-btn danger" type="button" (click)="aCloturer.set(null); aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
               <app-icon name="x" [size]="16" />
             </button>
           }

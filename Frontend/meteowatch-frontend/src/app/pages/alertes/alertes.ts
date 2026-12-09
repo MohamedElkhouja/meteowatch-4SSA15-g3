@@ -44,6 +44,7 @@ export class Alertes {
   protected readonly envoi = signal(false);
   protected readonly erreurFormulaire = signal<string | null>(null);
   protected readonly aSupprimer = signal<number | null>(null);
+  protected readonly aCloturer = signal<number | null>(null);
   protected readonly toast = signal<string | null>(null);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
@@ -55,6 +56,7 @@ export class Alertes {
   });
 
   protected readonly ouvertes = computed(() => this.alertes().filter(a => a.statut === 'OUVERTE'));
+  protected readonly nbCloturees = computed(() => this.alertes().length - this.ouvertes().length);
 
   protected readonly visibles = computed(() =>
     this.alertes()
@@ -141,7 +143,11 @@ export class Alertes {
 
     if (this.modeDemo()) {
       const id = mode === 'modifier' && cible ? cible.id : Math.max(0, ...this.alertes().map(a => a.id)) + 1;
-      this.apresEnregistrement(AlertApi.versAlerte({ id, ...req }), mode === 'creer' ? 'Alerte créée (démonstration)' : 'Alerte modifiée (démonstration)');
+      const vue = AlertApi.versAlerte({ id, ...req, dateCreation: new Date().toISOString() });
+      const resultat = mode === 'modifier' && cible
+        ? { ...vue, region: cible.region, debut: cible.debut, fin: cible.fin, statut: cible.statut }
+        : vue;
+      this.apresEnregistrement(resultat, mode === 'creer' ? 'Alerte créée (démonstration)' : 'Alerte modifiée (démonstration)');
       return;
     }
 
@@ -188,9 +194,29 @@ export class Alertes {
     });
   }
 
-  /** Clôture locale (démonstration) : alert-service n'expose pas encore de statut. */
+  /* ---------------- Clôture ---------------- */
+
+  /** Clôture l'alerte dans alert-service (PUT /api/alertes/{id}/cloture), ou localement en démonstration. */
   protected cloturer(a: AlerteVue): void {
-    this.alertes.update(liste => liste.map(x => (x.id === a.id ? { ...x, statut: 'CLOTUREE' as const } : x)));
+    const appliquer = (maj: AlerteVue) => {
+      this.alertes.update(liste => liste.map(x => (x.id === maj.id ? maj : x)));
+      this.aCloturer.set(null);
+      this.notifier('Alerte clôturée');
+    };
+    if (this.modeDemo()) {
+      appliquer({ ...a, statut: 'CLOTUREE', fin: a.fin || new Date().toISOString() });
+      return;
+    }
+    this.api.cloturer(a.id).subscribe({
+      next: appliquer,
+      error: (err: HttpErrorResponse) => {
+        this.aCloturer.set(null);
+        this.erreur.set(AlertApi.message(err));
+        if (err.status === 409) {
+          this.charger();
+        }
+      }
+    });
   }
 
   private notifier(message: string): void {

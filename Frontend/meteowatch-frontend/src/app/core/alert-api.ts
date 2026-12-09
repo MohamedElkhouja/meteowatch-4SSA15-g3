@@ -11,9 +11,12 @@ export interface AlerteDto {
   description: string | null;
   niveau: string | null;
   emailAdmin: string | null;
+  statut?: 'OUVERTE' | 'CLOTUREE' | null;
+  dateCreation?: string | null;
+  dateCloture?: string | null;
 }
 
-export type AlerteRequest = Omit<AlerteDto, 'id'>;
+export type AlerteRequest = Pick<AlerteDto, 'titre' | 'description' | 'niveau' | 'emailAdmin'>;
 
 /** Alerte affichée par le front, avec les données d'origine du back-end. */
 export type AlerteVue = Alerte & { emailAdmin?: string | null; niveauBrut?: string | null };
@@ -64,6 +67,11 @@ export class AlertApi {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
+  /** PUT /api/alertes/{id}/cloture : 200 si clôturée, 404 si introuvable, 409 si déjà clôturée. */
+  cloturer(id: number): Observable<AlerteVue> {
+    return this.http.put<AlerteDto>(`${this.base}/${id}/cloture`, null).pipe(map(AlertApi.versAlerte));
+  }
+
   static niveau(valeur: string | null | undefined): Niveau {
     return NIVEAUX[(valeur ?? '').trim().toUpperCase()] ?? 'JAUNE';
   }
@@ -75,9 +83,9 @@ export class AlertApi {
       region: '',
       niveau: AlertApi.niveau(dto.niveau),
       phenomene: dto.titre ?? 'Alerte',
-      debut: '',
-      fin: '',
-      statut: 'OUVERTE',
+      debut: dto.dateCreation ?? '',
+      fin: dto.dateCloture ?? '',
+      statut: dto.statut === 'CLOTUREE' ? 'CLOTUREE' : 'OUVERTE',
       message: dto.description ?? '',
       emailAdmin: dto.emailAdmin,
       niveauBrut: dto.niveau
@@ -106,6 +114,9 @@ export class AlertApi {
     }
     if (err.status === 404) {
       return 'Alerte introuvable : elle a peut-être déjà été supprimée.';
+    }
+    if (err.status === 409) {
+      return err.error?.message ?? 'Cette alerte est déjà clôturée.';
     }
     if (err.status === 400) {
       return 'Données invalides : vérifiez les champs du formulaire.';

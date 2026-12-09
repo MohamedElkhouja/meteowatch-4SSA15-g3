@@ -59,3 +59,4 @@ textarea.input { resize: vertical; min-height: 96px; font: inherit; }
 .niveau input { position: absolute; opacity: 0; pointer-events: none; }
 .niveau:has(input:checked) { background: var(--vig-soft); border-color: var(--vig); }
 .niveau:has(input:focus-visible) { outline: 2px solid var(--sea); outline-offset: 2px; }
+.confirm.cloture { background: var(--sea-soft); color: var(--sea-strong); }
