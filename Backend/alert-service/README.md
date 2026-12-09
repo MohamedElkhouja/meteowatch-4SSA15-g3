@@ -53,8 +53,8 @@ Démarrer dans cet ordre (chaque commande dans son propre terminal, depuis la ra
 Puis ouvrir http://localhost:4200/alertes : la page liste, crée, modifie et supprime les alertes
 (le proxy Angular envoie `/api/alertes` vers la Gateway). Le tableau de bord affiche aussi les alertes en cours.
 
-**API réellement exposée (v1) :** `GET/POST /api/alertes`, `GET/PUT/DELETE /api/alertes/{id}`
-(champs : `titre`, `description`, `niveau` = VERT | JAUNE | ORANGE | ROUGE, `emailAdmin`).
+**API réellement exposée (v1) :** `GET/POST /api/alertes` (filtre `?statut=OUVERTE|CLOTUREE`), `GET/PUT/DELETE /api/alertes/{id}`, `PUT /api/alertes/{id}/cloture` (200, 404, 409 si déjà clôturée)
+(champs : `titre`, `description`, `niveau` = VERT | JAUNE | ORANGE | ROUGE, `emailAdmin` ; en lecture seule : `statut` = OUVERTE | CLOTUREE, `dateCreation`, `dateCloture`).
 
 **Vérifier le circuit breaker :** arrêter alert-service puis cliquer sur « Actualiser ».
 La Gateway répond `503` avec `{"message":"Service Alertes temporairement indisponible","degraded":true}`

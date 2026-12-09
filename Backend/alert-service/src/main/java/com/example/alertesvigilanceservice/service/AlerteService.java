@@ -3,6 +3,7 @@ package com.example.alertesvigilanceservice.service;
 import com.example.alertesvigilanceservice.dto.AlerteRequestDto;
 import com.example.alertesvigilanceservice.dto.AlerteResponseDto;
 import com.example.alertesvigilanceservice.entity.Alerte;
+import com.example.alertesvigilanceservice.entity.StatutAlerte;
 import com.example.alertesvigilanceservice.repository.AlerteRepository;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +20,13 @@ public class AlerteService {
     }
 
     public List<AlerteResponseDto> findAll() {
+        return findAll(null);
+    }
+
+    /** Toutes les alertes, ou seulement celles du statut demandé. */
+    public List<AlerteResponseDto> findAll(StatutAlerte statut) {
         return alerteRepository.findAll().stream()
+                .filter(alerte -> statut == null || alerte.getStatut() == statut)
                 .map(this::toResponseDto)
                 .toList();
     }
@@ -34,10 +41,27 @@ public class AlerteService {
         return toResponseDto(alerteRepository.save(alerte));
     }
 
+    /** Modifie le contenu de l'alerte ; le statut ne change qu'avec {@link #cloturer(Long)}. */
     public Optional<AlerteResponseDto> update(Long id, AlerteRequestDto request) {
         return alerteRepository.findById(id)
                 .map(alerte -> {
                     copyRequest(request, alerte);
+                    return toResponseDto(alerteRepository.save(alerte));
+                });
+    }
+
+    /**
+     * Clôture une alerte ouverte.
+     *
+     * @return l'alerte clôturée, ou vide si elle n'existe pas
+     * @throws AlerteDejaClotureeException si elle était déjà clôturée
+     */
+    public Optional<AlerteResponseDto> cloturer(Long id) {
+        return alerteRepository.findById(id)
+                .map(alerte -> {
+                    if (!alerte.cloturer()) {
+                        throw new AlerteDejaClotureeException(id);
+                    }
                     return toResponseDto(alerteRepository.save(alerte));
                 });
     }
@@ -64,7 +88,10 @@ public class AlerteService {
                 alerte.getTitre(),
                 alerte.getDescription(),
                 alerte.getNiveau(),
-                alerte.getEmailAdmin()
+                alerte.getEmailAdmin(),
+                alerte.getStatut(),
+                alerte.getDateCreation(),
+                alerte.getDateCloture()
         );
     }
 }

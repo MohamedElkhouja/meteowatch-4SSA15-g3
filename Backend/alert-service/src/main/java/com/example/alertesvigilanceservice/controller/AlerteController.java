@@ -2,6 +2,8 @@ package com.example.alertesvigilanceservice.controller;
 
 import com.example.alertesvigilanceservice.dto.AlerteRequestDto;
 import com.example.alertesvigilanceservice.dto.AlerteResponseDto;
+import com.example.alertesvigilanceservice.entity.StatutAlerte;
+import com.example.alertesvigilanceservice.service.AlerteDejaClotureeException;
 import com.example.alertesvigilanceservice.service.AlerteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -11,17 +13,20 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/alertes")
@@ -35,10 +40,31 @@ public class AlerteController {
     }
 
     @GetMapping
-    @Operation(summary = "Récupérer toutes les alertes")
+    @Operation(summary = "Récupérer toutes les alertes (filtre facultatif ?statut=OUVERTE|CLOTUREE)")
     @ApiResponse(responseCode = "200", description = "Liste des alertes récupérée")
-    public ResponseEntity<List<AlerteResponseDto>> findAll() {
-        return ResponseEntity.ok(alerteService.findAll());
+    public ResponseEntity<List<AlerteResponseDto>> findAll(
+            @RequestParam(required = false) StatutAlerte statut
+    ) {
+        return ResponseEntity.ok(alerteService.findAll(statut));
+    }
+
+    @PutMapping("/{id}/cloture")
+    @Operation(summary = "Clôturer une alerte (le danger est passé)")
+    @ApiResponse(responseCode = "200", description = "Alerte clôturée",
+            content = @Content(schema = @Schema(implementation = AlerteResponseDto.class)))
+    @ApiResponse(responseCode = "404", description = "Alerte introuvable",
+            content = @Content)
+    @ApiResponse(responseCode = "409", description = "Alerte déjà clôturée",
+            content = @Content)
+    public ResponseEntity<AlerteResponseDto> cloturer(@PathVariable Long id) {
+        return alerteService.cloturer(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @ExceptionHandler(AlerteDejaClotureeException.class)
+    public ResponseEntity<Map<String, String>> dejaCloturee(AlerteDejaClotureeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
     }
 
     @GetMapping("/{id}")
