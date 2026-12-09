@@ -12,6 +12,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,6 +64,33 @@ class AlerteServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertTrue(service.cloturer(99L).isEmpty());
+    }
+
+    @Test
+    void rouvrirRepasseLAlerteEnOuverteEtEffaceLaDateDeCloture() {
+        Alerte cloturee = alerte(5, StatutAlerte.OUVERTE);
+        cloturee.cloturer();
+        when(repository.findById(5L)).thenReturn(Optional.of(cloturee));
+
+        AlerteResponseDto dto = service.rouvrir(5L).orElseThrow();
+
+        assertEquals(StatutAlerte.OUVERTE, dto.statut());
+        assertNull(dto.dateCloture());
+    }
+
+    @Test
+    void rouvrirUneAlerteDejaOuverteLeveUneErreur() {
+        when(repository.findById(6L)).thenReturn(Optional.of(alerte(6, StatutAlerte.OUVERTE)));
+
+        assertThrows(AlerteDejaOuverteException.class, () -> service.rouvrir(6L));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rouvrirUneAlerteInconnueRenvoieVide() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertTrue(service.rouvrir(99L).isEmpty());
     }
 
     @Test

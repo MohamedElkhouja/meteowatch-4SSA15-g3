@@ -219,6 +219,27 @@ export class Alertes {
     });
   }
 
+  /** Rouvre une alerte clôturée (PUT /api/alertes/{id}/reouverture), ou localement en démonstration. */
+  protected rouvrir(a: AlerteVue): void {
+    const appliquer = (maj: AlerteVue) => {
+      this.alertes.update(liste => liste.map(x => (x.id === maj.id ? maj : x)));
+      this.notifier('Alerte rouverte');
+    };
+    if (this.modeDemo()) {
+      appliquer({ ...a, statut: 'OUVERTE', fin: '' });
+      return;
+    }
+    this.api.rouvrir(a.id).subscribe({
+      next: appliquer,
+      error: (err: HttpErrorResponse) => {
+        this.erreur.set(AlertApi.message(err));
+        if (err.status === 409) {
+          this.charger();
+        }
+      }
+    });
+  }
+
   private notifier(message: string): void {
     this.toast.set(message);
     clearTimeout(this.toastTimer);

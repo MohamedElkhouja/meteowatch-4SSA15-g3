@@ -72,6 +72,11 @@ export class AlertApi {
     return this.http.put<AlerteDto>(`${this.base}/${id}/cloture`, null).pipe(map(AlertApi.versAlerte));
   }
 
+  /** PUT /api/alertes/{id}/reouverture : 200 si rouverte, 404 si introuvable, 409 si déjà ouverte. */
+  rouvrir(id: number): Observable<AlerteVue> {
+    return this.http.put<AlerteDto>(`${this.base}/${id}/reouverture`, null).pipe(map(AlertApi.versAlerte));
+  }
+
   static niveau(valeur: string | null | undefined): Niveau {
     return NIVEAUX[(valeur ?? '').trim().toUpperCase()] ?? 'JAUNE';
   }
@@ -116,7 +121,7 @@ export class AlertApi {
       return 'Alerte introuvable : elle a peut-être déjà été supprimée.';
     }
     if (err.status === 409) {
-      return err.error?.message ?? 'Cette alerte est déjà clôturée.';
+      return err.error?.message ?? "Le statut de l'alerte a déjà changé.";
     }
     if (err.status === 400) {
       return 'Données invalides : vérifiez les champs du formulaire.';

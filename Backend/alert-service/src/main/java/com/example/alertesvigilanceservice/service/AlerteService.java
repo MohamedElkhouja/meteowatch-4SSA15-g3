@@ -66,6 +66,22 @@ public class AlerteService {
                 });
     }
 
+    /**
+     * Rouvre une alerte clôturée : elle repasse à OUVERTE et perd sa date de clôture.
+     *
+     * @return l'alerte rouverte, ou vide si elle n'existe pas
+     * @throws AlerteDejaOuverteException si elle était déjà ouverte
+     */
+    public Optional<AlerteResponseDto> rouvrir(Long id) {
+        return alerteRepository.findById(id)
+                .map(alerte -> {
+                    if (!alerte.rouvrir()) {
+                        throw new AlerteDejaOuverteException(id);
+                    }
+                    return toResponseDto(alerteRepository.save(alerte));
+                });
+    }
+
     public boolean deleteById(Long id) {
         return alerteRepository.findById(id)
                 .map(alerte -> {

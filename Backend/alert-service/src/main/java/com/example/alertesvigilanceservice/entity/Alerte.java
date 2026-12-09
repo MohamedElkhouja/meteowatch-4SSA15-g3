@@ -66,6 +66,16 @@ public class Alerte {
         return true;
     }
 
+    /** Rouvre une alerte clôturée (le danger revient). Renvoie false si elle était déjà ouverte. */
+    public boolean rouvrir() {
+        if (getStatut() == StatutAlerte.OUVERTE) {
+            return false;
+        }
+        statut = StatutAlerte.OUVERTE;
+        dateCloture = null;
+        return true;
+    }
+
     public StatutAlerte getStatut() {
         return statut == null ? StatutAlerte.OUVERTE : statut;
     }

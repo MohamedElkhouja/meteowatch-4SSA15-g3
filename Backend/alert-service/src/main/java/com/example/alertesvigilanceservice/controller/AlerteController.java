@@ -4,6 +4,7 @@ import com.example.alertesvigilanceservice.dto.AlerteRequestDto;
 import com.example.alertesvigilanceservice.dto.AlerteResponseDto;
 import com.example.alertesvigilanceservice.entity.StatutAlerte;
 import com.example.alertesvigilanceservice.service.AlerteDejaClotureeException;
+import com.example.alertesvigilanceservice.service.AlerteDejaOuverteException;
 import com.example.alertesvigilanceservice.service.AlerteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -62,8 +63,22 @@ public class AlerteController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @ExceptionHandler(AlerteDejaClotureeException.class)
-    public ResponseEntity<Map<String, String>> dejaCloturee(AlerteDejaClotureeException e) {
+    @PutMapping("/{id}/reouverture")
+    @Operation(summary = "Rouvrir une alerte clôturée (le danger revient)")
+    @ApiResponse(responseCode = "200", description = "Alerte rouverte",
+            content = @Content(schema = @Schema(implementation = AlerteResponseDto.class)))
+    @ApiResponse(responseCode = "404", description = "Alerte introuvable",
+            content = @Content)
+    @ApiResponse(responseCode = "409", description = "Alerte déjà ouverte",
+            content = @Content)
+    public ResponseEntity<AlerteResponseDto> rouvrir(@PathVariable Long id) {
+        return alerteService.rouvrir(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @ExceptionHandler({AlerteDejaClotureeException.class, AlerteDejaOuverteException.class})
+    public ResponseEntity<Map<String, String>> conflitDeStatut(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
     }
 

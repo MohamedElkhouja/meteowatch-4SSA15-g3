@@ -101,6 +101,9 @@
             </div>
           } @else if (a.statut === 'CLOTUREE') {
             <span class="badge off">Clôturée</span>
+            <button class="btn small" type="button" (click)="rouvrir(a)" title="Le danger revient : l'alerte repasse en cours">
+              <app-icon name="refresh" [size]="16" /> Rouvrir
+            </button>
             <button class="icon-btn danger" type="button" (click)="aSupprimer.set(a.id)" aria-label="Supprimer l'alerte" title="Supprimer">
               <app-icon name="x" [size]="16" />
             </button>
