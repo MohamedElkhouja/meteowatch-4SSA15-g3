@@ -6,6 +6,7 @@ import com.meteowatch.station.entity.Station;
 import com.meteowatch.station.exception.ResourceNotFoundException;
 import com.meteowatch.station.messaging.StationDeactivatedEvent;
 import com.meteowatch.station.messaging.StationEventPublisher;
+import com.meteowatch.station.messaging.StationProducer;
 import com.meteowatch.station.repository.CapteurRepository;
 import com.meteowatch.station.repository.StationRepository;
 import org.springframework.stereotype.Service;
@@ -21,13 +22,16 @@ public class StationService {
     private final StationRepository stationRepository;
     private final CapteurRepository capteurRepository;
     private final StationEventPublisher eventPublisher;
+    private final StationProducer stationProducer;
 
     public StationService(StationRepository stationRepository,
                           CapteurRepository capteurRepository,
-                          StationEventPublisher eventPublisher) {
+                          StationEventPublisher eventPublisher,
+                          StationProducer stationProducer) {
         this.stationRepository = stationRepository;
         this.capteurRepository = capteurRepository;
         this.eventPublisher = eventPublisher;
+        this.stationProducer = stationProducer;
     }
 
     @Transactional(readOnly = true)
@@ -43,10 +47,17 @@ public class StationService {
         return StationResponse.from(getStation(id));
     }
 
+    /** Cree la station puis envoie une notification dans RabbitMQ (file "stationQueue"). */
     public StationResponse creer(StationRequest req) {
         Station station = new Station();
         appliquer(station, req);
-        return StationResponse.from(stationRepository.save(station));
+        Station saved = stationRepository.save(station);
+
+        // Atelier RabbitMQ : station-service = producteur, notification-service = consommateur
+        String message = "Nouvelle station disponible : " + saved.getNom() + " (" + saved.getVille() + ")";
+        stationProducer.envoyerNotification(message);
+
+        return StationResponse.from(saved);
     }
 
     public StationResponse modifier(Long id, StationRequest req) {
