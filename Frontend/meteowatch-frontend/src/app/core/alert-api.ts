@@ -1,8 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
 
 import { Alerte, Niveau } from './models';
+import { EtatApi } from './station-api';
 
 /** Format échangé avec alert-service (/api/alertes). */
 export interface AlerteDto {
@@ -44,6 +45,9 @@ export class AlertApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/alertes';
 
+  /** État de la Gateway des alertes (port 8080), affiché dans l'en-tête. */
+  readonly etat = signal<EtatApi>('inconnu');
+
   lister(): Observable<AlerteVue[]> {
     return this.http.get<AlerteDto[]>(this.base).pipe(
       map(reponse => {
@@ -51,30 +55,45 @@ export class AlertApi {
           throw new HttpErrorResponse({ status: 503, error: reponse });
         }
         return reponse.map(AlertApi.versAlerte).sort((a, b) => b.id - a.id);
-      })
+      }),
+      this.suivre()
     );
   }
 
   creer(req: AlerteRequest): Observable<AlerteVue> {
-    return this.http.post<AlerteDto>(this.base, req).pipe(map(AlertApi.versAlerte));
+    return this.http.post<AlerteDto>(this.base, req).pipe(map(AlertApi.versAlerte), this.suivre());
   }
 
   modifier(id: number, req: AlerteRequest): Observable<AlerteVue> {
-    return this.http.put<AlerteDto>(`${this.base}/${id}`, req).pipe(map(AlertApi.versAlerte));
+    return this.http.put<AlerteDto>(`${this.base}/${id}`, req).pipe(map(AlertApi.versAlerte), this.suivre());
   }
 
   supprimer(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/${id}`);
+    return this.http.delete<void>(`${this.base}/${id}`).pipe(this.suivre());
   }
 
   /** PUT /api/alertes/{id}/cloture : 200 si clôturée, 404 si introuvable, 409 si déjà clôturée. */
   cloturer(id: number): Observable<AlerteVue> {
-    return this.http.put<AlerteDto>(`${this.base}/${id}/cloture`, null).pipe(map(AlertApi.versAlerte));
+    return this.http.put<AlerteDto>(`${this.base}/${id}/cloture`, null).pipe(map(AlertApi.versAlerte), this.suivre());
   }
 
   /** PUT /api/alertes/{id}/reouverture : 200 si rouverte, 404 si introuvable, 409 si déjà ouverte. */
   rouvrir(id: number): Observable<AlerteVue> {
-    return this.http.put<AlerteDto>(`${this.base}/${id}/reouverture`, null).pipe(map(AlertApi.versAlerte));
+    return this.http.put<AlerteDto>(`${this.base}/${id}/reouverture`, null).pipe(map(AlertApi.versAlerte), this.suivre());
+  }
+
+  /**
+   * Met à jour l'état de la Gateway selon la réponse. Le fallback (503 + degraded)
+   * prouve que la Gateway répond : c'est alert-service qui est arrêté.
+   */
+  private suivre<T>() {
+    return tap<T>({
+      next: () => this.etat.set('connecte'),
+      error: (err: HttpErrorResponse) => {
+        // Gateway injoignable : hors ligne. Sinon (fallback, 404, 409…) la Gateway a bien répondu.
+        this.etat.set(AlertApi.panne(err) === 'gateway' ? 'hors-ligne' : 'connecte');
+      }
+    });
   }
 
   static niveau(valeur: string | null | undefined): Niveau {

@@ -68,6 +68,8 @@ nav { display: grid; gap: 2px; }
 .gateway[data-etat='connecte'] i { background: var(--vig-vert); }
 .gateway[data-etat='hors-ligne'] { color: var(--vig-rouge); }
 .gateway[data-etat='hors-ligne'] i { background: var(--vig-rouge); }
+.gateway[data-etat='partiel'] { color: #9a5a00; }
+.gateway[data-etat='partiel'] i { background: var(--vig-orange); }
 
 .user { display: flex; align-items: center; gap: 10px; }
 .avatar {

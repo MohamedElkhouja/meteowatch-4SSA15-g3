@@ -30,6 +30,7 @@
            [title]="lien.service" (click)="menuOuvert.set(false)">
           <app-icon [name]="lien.icone" />
           <span>{{ lien.libelle }}</span>
+          @if (lien.branche) { <i class="live" title="Branché sur l'API"></i> }
         </a>
       }
     </nav>
@@ -51,10 +52,11 @@
       <p class="today">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
 
       <button type="button" class="gateway" [attr.data-etat]="etatApi()" (click)="verifierConnexion()"
-              title="Cliquer pour vérifier la connexion">
+              [title]="detailApi()" [attr.aria-label]="detailApi()">
         <i></i>
         @switch (etatApi()) {
           @case ('connecte') { Gateway connectée }
+          @case ('partiel') { Gateway partielle }
           @case ('hors-ligne') { Gateway hors ligne }
           @default { Connexion… }
         }
