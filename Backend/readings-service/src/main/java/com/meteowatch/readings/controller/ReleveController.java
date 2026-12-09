@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -53,6 +54,13 @@ public class ReleveController {
                 .path("/{id}").buildAndExpand(cree.id()).toUri();
         HttpStatus status = cree.statut() == StatutReleve.VALIDE ? HttpStatus.CREATED : HttpStatus.ACCEPTED;
         return ResponseEntity.status(status).location(location).body(cree);
+    }
+
+    /** PUT /api/releves/{id} : remplacement complet d'un relevé existant. */
+    @PutMapping("/{id}")
+    public ReleveResponse modifier(@PathVariable("id") String id,
+                                   @Valid @RequestBody ReleveRequest requete) {
+        return releveService.modifier(id, requete);
     }
 
     /** GET /api/releves?stationId=&from=&to=&page=&size= : 200, 400. */

@@ -2,15 +2,15 @@
 spring:
   application:
     name: readings-service
-  datasource:
-    url: "jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:readings_db}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-    username: "${DB_USER:root}"
-    password: "${DB_PASSWORD:}"
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: update
-    open-in-view: false
+  data:
+    mongodb:
+      uri: "${MONGODB_URI:mongodb://localhost:27017/observation_db}"
+      auto-index-creation: true
+  rabbitmq:
+    host: "${RABBITMQ_HOST:localhost}"
+    port: "${RABBITMQ_PORT:5672}"
+    username: "${RABBITMQ_USERNAME:guest}"
+    password: "${RABBITMQ_PASSWORD:guest}"
 
 server:
   port: "${SERVER_PORT:8084}"
@@ -19,7 +19,7 @@ server:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: "${EUREKA_URL:http://localhost:8761/eureka}"
     register-with-eureka: true
     fetch-registry: true
     healthcheck:
@@ -52,5 +52,8 @@ info:
 
 app:
   messaging:
-    exchange: ${APP_MESSAGING_EXCHANGE:meteowatch.exchange}
+    exchange: ${APP_MESSAGING_EXCHANGE:meteowatch.events}
     routing-key-observation-recorded: ${APP_MESSAGING_ROUTING_KEY:observation.recorded}
+    routing-key-station-deactivated: ${STATION_DEACTIVATED_ROUTING_KEY:station.deactivated}
+    queue:
+      station-deactivated: ${STATION_DEACTIVATED_QUEUE:readings.station-deactivated}

@@ -29,6 +29,7 @@ Index : unique `(stationId, horodatage)` (pas de doublon) et `(statut, horodatag
 | Méthode | URI | Description | Codes |
 |---|---|---|---|
 | POST | `/api/releves` | Enregistrer un relevé | 201, 202, 400, 404, 409 |
+| PUT | `/api/releves/{id}` | Remplacer un relevé existant | 200, 400, 404, 409 |
 | GET | `/api/releves?stationId=1&from=&to=&page=&size=` | Historique d'une station (paginé, 100 max par page) | 200, 400 |
 | GET | `/api/releves/derniers?stationId=1&limite=10` | Derniers relevés (le plus récent d'abord) | 200, 400 |
 | GET | `/api/releves/stats?stationId=1&date=2026-11-09&type=TEMPERATURE` | Min, max, moyenne d'une journée | 200, 400, 404 |
@@ -76,19 +77,34 @@ Diagramme de séquence : `../../Documentation/Diagrams/readings-service/readings
 
 **Relevé « à valider » :** si `station-service` ne répond pas, le relevé est enregistré avec le statut `A_VALIDER` et aucun événement n'est publié. Une tâche planifiée (`RevalidationJob`) le revérifie : station trouvée et active → le relevé devient `VALIDE`, la région est renseignée et l'événement part ; station inconnue ou désactivée → le relevé est supprimé ; service toujours en panne → nouvel essai au tour suivant.
 
+**Événement reçu : `StationDeactivated`** sur l'exchange topic `meteowatch.events`, clé `station.deactivated`. Le service supprime uniquement les relevés `A_VALIDER` de la station désactivée; l'historique déjà validé est conservé.
+
 **Pourquoi synchrone vers `station-service` ?** On a besoin de la réponse (la station existe-t-elle ?) avant d'accepter le relevé. **Pourquoi asynchrone vers `alert-service` ?** C'est une notification : l'enregistrement ne doit pas dépendre de la disponibilité des autres services, et un service arrêté recevra le message plus tard.
 
 ## Lancer en local
+MongoDB et RabbitMQ doivent être démarrés avant `readings-service` (MongoDB sur `27017`, RabbitMQ sur `5672`). Si tu utilises les services Windows, ne démarre pas le conteneur MongoDB du compose en parallèle.
+
 ```bash
-docker compose -f docker-compose.dev.yml up -d                       # MongoDB + RabbitMQ
-mvn spring-boot:run -Dspring-boot.run.profiles=stub                  # "stub" = faux station-service
-mvn test
+# Terminal 1 : Eureka
+cd Backend/readings-service
+./mvnw -f ../eureka/pom.xml spring-boot:run
+
+# Terminal 2 : readings-service
+./mvnw spring-boot:run
+
+# Terminal 3 : API Gateway
+./mvnw -f ../api-gateway/pom.xml spring-boot:run
 ```
-Sans le profil `stub`, le service appelle le vrai `station-service` (`STATION_SERVICE_URL`, défaut `http://localhost:8081`).
-Si RabbitMQ tourne déjà (compose de `station-service`), ne démarrer que MongoDB : `docker compose -f docker-compose.dev.yml up -d mongo`.
-Eureka et le Config Server sont optionnels en local : le service démarre sans eux (`EUREKA_ENABLED=true` pour s'enregistrer).
-Variables : `MONGODB_URI`, `RABBITMQ_HOST`, `STATION_SERVICE_URL`, `EUREKA_ENABLED`, `EUREKA_URL`, `KEYCLOAK_ISSUER_URI`.
-Swagger UI : http://localhost:8084/swagger-ui.html
+
+Sous Windows, utilise `mvnw.cmd` au lieu de `./mvnw`. La Gateway écoute par défaut sur `8080`; si ce port est occupé, lance-la avec `SERVER_PORT=8086`.
+Quand `station-service` n'est pas enregistré dans Eureka, les relevés sont sauvegardés `A_VALIDER` (202) et ne publient pas `ObservationRecorded`.
+
+Variables : `MONGODB_URI` (défaut `mongodb://localhost:27017/observation_db`), `RABBITMQ_HOST`, `EUREKA_URL`, `SERVER_PORT`, `KEYCLOAK_ISSUER_URI`.
+Swagger UI : http://localhost:8084/swagger-ui/index.html
+Gateway : http://localhost:8080/api/releves (ou `SERVER_PORT` si le port par défaut est occupé).
+Eureka : http://localhost:8761
+
+Tests : `./mvnw test` (Windows : `.\mvnw.cmd test`).
 
 ## Tester rapidement
 ```bash

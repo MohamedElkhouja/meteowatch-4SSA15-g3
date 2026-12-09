@@ -99,6 +99,43 @@ public class ReleveService {
     }
 
     /**
+     * Remplace un relevé existant après validation de la station et de l'unicité station/date.
+     * Une station temporairement indisponible laisse le relevé en attente de validation.
+     */
+    public ReleveResponse modifier(String id, ReleveRequest requete) {
+        Releve existant = releveRepository.findById(id)
+                .orElseThrow(() -> new ReleveIntrouvableException("Relevé " + id + " introuvable"));
+        Instant horodatage = tronquer(requete.horodatage());
+        if (releveRepository.existsByStationIdAndHorodatageAndIdNot(
+                requete.stationId(), horodatage, id)) {
+            throw new ReleveDejaExistantException(requete.stationId(), horodatage);
+        }
+
+        String region = null;
+        StatutReleve statut;
+        try {
+            StationDto station = stationClient.getStation(requete.stationId());
+            if (Boolean.FALSE.equals(station.active())) {
+                throw StationIntrouvableException.desactivee(requete.stationId());
+            }
+            region = station.ville();
+            statut = StatutReleve.VALIDE;
+        } catch (StationIndisponibleException e) {
+            log.warn("Station Service indisponible : relevé {} modifié « à valider »", id);
+            statut = StatutReleve.A_VALIDER;
+        }
+
+        Releve sauvegarde = releveRepository.save(new Releve(existant.id(), requete.stationId(), horodatage,
+                requete.temperature(), requete.humidite(), requete.pression(), requete.vitesseVent(),
+                requete.precipitation(), region, statut, existant.creeLe()));
+
+        if (statut == StatutReleve.VALIDE) {
+            eventPublisher.publierObservations(sauvegarde);
+        }
+        return ReleveResponse.from(sauvegarde);
+    }
+
+    /**
      * Revérifie les relevés « à valider » (appelé périodiquement par RevalidationJob).
      * Station trouvée : le relevé devient VALIDE et ObservationRecorded est publié.
      * Station inconnue : les relevés sont supprimés. Station Service toujours en panne : on réessaiera.

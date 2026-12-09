@@ -17,9 +17,11 @@ import java.time.Instant;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -92,5 +94,16 @@ class ReleveControllerTest {
         mockMvc.perform(post("/api/releves").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(JSON_VALIDE))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void modifier_releveExistant_retourne200() throws Exception {
+        when(releveService.modifier(eq("id-1"), any())).thenReturn(reponse(StatutReleve.VALIDE));
+
+        mockMvc.perform(put("/api/releves/id-1").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(JSON_VALIDE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("id-1"))
+                .andExpect(jsonPath("$.statut").value("VALIDE"));
     }
 }

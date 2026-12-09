@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -106,6 +107,25 @@ class ReleveServiceTest {
         assertThrows(ReleveDejaExistantException.class, () -> service.enregistrer(requete()));
 
         verify(releveRepository, never()).save(any());
+    }
+
+    @Test
+    void modifier_releveExistant_stationDisponible_metAJourEtPublie() {
+        Releve existant = new Releve("r-1", "st-1", requete().horodatage(),
+                20.0, 60.0, 1010.0, 10.0, 0.0, "Sfax", StatutReleve.VALIDE, Instant.now());
+        when(releveRepository.findById("r-1")).thenReturn(Optional.of(existant));
+        when(releveRepository.existsByStationIdAndHorodatageAndIdNot(
+                eq("st-1"), any(), eq("r-1"))).thenReturn(false);
+        when(stationClient.getStation("st-1")).thenReturn(station());
+        when(releveRepository.save(any(Releve.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ReleveResponse reponse = service.modifier("r-1", requete());
+
+        assertEquals("r-1", reponse.id());
+        assertEquals(StatutReleve.VALIDE, reponse.statut());
+        assertEquals("Tunis", reponse.region());
+        verify(releveRepository).save(any(Releve.class));
+        verify(eventPublisher).publierObservations(any(Releve.class));
     }
 
     @Test
