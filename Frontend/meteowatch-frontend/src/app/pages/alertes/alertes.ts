@@ -1,36 +1,58 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { AlertApi } from '../../core/alert-api';
+import { AlertApi, AlerteRequest, AlerteVue, Panne } from '../../core/alert-api';
 import { ALERTES_DEMO } from '../../core/demo-data';
-import { Alerte, NIVEAU_LABEL, Niveau } from '../../core/models';
+import { NIVEAU_LABEL, Niveau } from '../../core/models';
 import { DemoBanner } from '../../shared/demo-banner';
 import { Icon } from '../../shared/icon';
 
 type Filtre = 'TOUTES' | Niveau;
 
 /**
- * Page Alertes – branchée sur alert-service via l'API Gateway.
- * Si le service ne répond pas (Gateway arrêtée ou fallback du circuit breaker),
- * la page affiche les données de démonstration.
+ * Page Alertes – branchée sur alert-service via l'API Gateway (CRUD complet).
+ * Si le service ne répond pas, la page indique pourquoi (fallback du circuit
+ * breaker ou Gateway arrêtée) et affiche les données de démonstration.
  */
 @Component({
   selector: 'app-alertes',
-  imports: [DatePipe, DemoBanner, Icon],
+  imports: [DatePipe, ReactiveFormsModule, DemoBanner, Icon],
   templateUrl: './alertes.html',
-  styleUrl: './alertes.scss'
+  styleUrl: './alertes.scss',
+  host: { '(document:keydown.escape)': 'fermerFormulaire()' }
 })
 export class Alertes {
   private readonly api = inject(AlertApi);
+  private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly niveauLabel = NIVEAU_LABEL;
   protected readonly niveaux: Niveau[] = ['ROUGE', 'ORANGE', 'JAUNE', 'VERT'];
 
-  protected readonly alertes = signal<Alerte[]>([]);
+  protected readonly alertes = signal<AlerteVue[]>([]);
   protected readonly chargement = signal(true);
   protected readonly modeDemo = signal(false);
+  protected readonly panne = signal<Panne>(null);
+  protected readonly messagePanne = signal<string | null>(null);
+  protected readonly erreur = signal<string | null>(null);
   protected readonly filtre = signal<Filtre>('TOUTES');
   protected readonly voirCloturees = signal(false);
+
+  protected readonly formulaire = signal<'creer' | 'modifier' | null>(null);
+  protected readonly cible = signal<AlerteVue | null>(null);
+  protected readonly envoi = signal(false);
+  protected readonly erreurFormulaire = signal<string | null>(null);
+  protected readonly aSupprimer = signal<number | null>(null);
+  protected readonly toast = signal<string | null>(null);
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  protected readonly form = this.fb.group({
+    titre: ['', [Validators.required, Validators.maxLength(120)]],
+    description: ['', [Validators.maxLength(1000)]],
+    niveau: this.fb.control<Niveau>('JAUNE'),
+    emailAdmin: ['', [Validators.email]]
+  });
 
   protected readonly ouvertes = computed(() => this.alertes().filter(a => a.statut === 'OUVERTE'));
 
@@ -44,28 +66,136 @@ export class Alertes {
     this.charger();
   }
 
+  /* ---------------- Chargement ---------------- */
+
   protected charger(): void {
     this.chargement.set(true);
+    this.erreur.set(null);
     this.api.lister().subscribe({
       next: liste => {
         this.modeDemo.set(false);
+        this.panne.set(null);
+        this.messagePanne.set(null);
         this.alertes.set(liste);
         this.chargement.set(false);
       },
-      error: () => {
-        this.modeDemo.set(true);
-        this.alertes.set(structuredClone(ALERTES_DEMO));
+      error: (err: HttpErrorResponse) => {
+        this.passerEnDemo(err);
         this.chargement.set(false);
       }
     });
+  }
+
+  private passerEnDemo(err: HttpErrorResponse): void {
+    this.panne.set(AlertApi.panne(err) ?? 'gateway');
+    this.messagePanne.set(AlertApi.message(err));
+    if (!this.modeDemo()) {
+      this.modeDemo.set(true);
+      this.alertes.set(structuredClone(ALERTES_DEMO));
+    }
   }
 
   protected compter(n: Niveau): number {
     return this.ouvertes().filter(a => a.niveau === n).length;
   }
 
+  /* ---------------- Création / modification ---------------- */
+
+  protected ouvrirCreation(): void {
+    this.cible.set(null);
+    this.form.reset({ titre: '', description: '', niveau: 'JAUNE', emailAdmin: '' });
+    this.erreurFormulaire.set(null);
+    this.formulaire.set('creer');
+  }
+
+  protected ouvrirModification(a: AlerteVue): void {
+    this.cible.set(a);
+    this.form.reset({ titre: a.phenomene, description: a.message, niveau: a.niveau, emailAdmin: a.emailAdmin ?? '' });
+    this.erreurFormulaire.set(null);
+    this.formulaire.set('modifier');
+  }
+
+  protected fermerFormulaire(): void {
+    this.formulaire.set(null);
+  }
+
+  protected invalide(champ: 'titre' | 'description' | 'emailAdmin'): boolean {
+    const c = this.form.controls[champ];
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  protected enregistrer(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    const req: AlerteRequest = {
+      titre: v.titre.trim(),
+      description: v.description.trim() || null,
+      niveau: v.niveau,
+      emailAdmin: v.emailAdmin.trim() || null
+    };
+    const mode = this.formulaire();
+    const cible = this.cible();
+
+    if (this.modeDemo()) {
+      const id = mode === 'modifier' && cible ? cible.id : Math.max(0, ...this.alertes().map(a => a.id)) + 1;
+      this.apresEnregistrement(AlertApi.versAlerte({ id, ...req }), mode === 'creer' ? 'Alerte créée (démonstration)' : 'Alerte modifiée (démonstration)');
+      return;
+    }
+
+    this.envoi.set(true);
+    this.erreurFormulaire.set(null);
+    const requete = mode === 'modifier' && cible ? this.api.modifier(cible.id, req) : this.api.creer(req);
+    requete.subscribe({
+      next: a => this.apresEnregistrement(a, mode === 'creer' ? 'Alerte créée' : 'Alerte modifiée'),
+      error: (err: HttpErrorResponse) => {
+        this.envoi.set(false);
+        this.erreurFormulaire.set(AlertApi.message(err));
+      }
+    });
+  }
+
+  private apresEnregistrement(a: AlerteVue, message: string): void {
+    this.alertes.update(liste => {
+      const existe = liste.some(x => x.id === a.id);
+      return existe ? liste.map(x => (x.id === a.id ? a : x)) : [a, ...liste];
+    });
+    this.envoi.set(false);
+    this.formulaire.set(null);
+    this.notifier(message);
+  }
+
+  /* ---------------- Suppression ---------------- */
+
+  protected supprimer(a: AlerteVue): void {
+    const retirer = () => {
+      this.alertes.update(liste => liste.filter(x => x.id !== a.id));
+      this.aSupprimer.set(null);
+      this.notifier('Alerte supprimée');
+    };
+    if (this.modeDemo()) {
+      retirer();
+      return;
+    }
+    this.api.supprimer(a.id).subscribe({
+      next: retirer,
+      error: (err: HttpErrorResponse) => {
+        this.aSupprimer.set(null);
+        this.erreur.set(AlertApi.message(err));
+      }
+    });
+  }
+
   /** Clôture locale (démonstration) : alert-service n'expose pas encore de statut. */
-  protected cloturer(a: Alerte): void {
+  protected cloturer(a: AlerteVue): void {
     this.alertes.update(liste => liste.map(x => (x.id === a.id ? { ...x, statut: 'CLOTUREE' as const } : x)));
+  }
+
+  private notifier(message: string): void {
+    this.toast.set(message);
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 3000);
   }
 }

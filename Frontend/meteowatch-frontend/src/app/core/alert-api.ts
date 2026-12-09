@@ -1,10 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { Alerte, Niveau } from './models';
 
-/** Format renvoyé par alert-service (GET /api/alertes). */
+/** Format échangé avec alert-service (/api/alertes). */
 export interface AlerteDto {
   id: number;
   titre: string | null;
@@ -12,6 +12,14 @@ export interface AlerteDto {
   niveau: string | null;
   emailAdmin: string | null;
 }
+
+export type AlerteRequest = Omit<AlerteDto, 'id'>;
+
+/** Alerte affichée par le front, avec les données d'origine du back-end. */
+export type AlerteVue = Alerte & { emailAdmin?: string | null; niveauBrut?: string | null };
+
+/** Pourquoi le service n'a pas répondu. */
+export type Panne = 'fallback' | 'gateway' | null;
 
 /** Correspondance entre les niveaux saisis dans alert-service et les niveaux de vigilance. */
 const NIVEAUX: Record<string, Niveau> = {
@@ -24,32 +32,44 @@ const NIVEAUX: Record<string, Niveau> = {
 /**
  * Client HTTP d'alert-service (Linda Nebily).
  * Les requêtes passent par l'API Gateway : en développement, le proxy Angular
- * (proxy.conf.json) redirige /api/alertes vers la Gateway (port 8080),
- * qui applique le circuit breaker et renvoie une réponse dégradée si le service est arrêté.
+ * (proxy.conf.json) redirige /api/alertes vers la Gateway (port 8080).
+ * Si alert-service est arrêté, le circuit breaker de la Gateway répond 503
+ * avec { degraded: true, message } : c'est le fallback.
  */
 @Injectable({ providedIn: 'root' })
 export class AlertApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/alertes';
 
-  lister(): Observable<Alerte[]> {
-    return this.http.get<AlerteDto[] | { degraded: true; message: string }>(this.base).pipe(
+  lister(): Observable<AlerteVue[]> {
+    return this.http.get<AlerteDto[]>(this.base).pipe(
       map(reponse => {
-        // Réponse du fallback de la Gateway : le service est indisponible.
         if (!Array.isArray(reponse)) {
-          throw new Error(reponse?.message ?? 'alert-service indisponible');
+          throw new HttpErrorResponse({ status: 503, error: reponse });
         }
-        return reponse.map(AlertApi.versAlerte);
+        return reponse.map(AlertApi.versAlerte).sort((a, b) => b.id - a.id);
       })
     );
   }
 
-  static niveau(valeur: string | null): Niveau {
+  creer(req: AlerteRequest): Observable<AlerteVue> {
+    return this.http.post<AlerteDto>(this.base, req).pipe(map(AlertApi.versAlerte));
+  }
+
+  modifier(id: number, req: AlerteRequest): Observable<AlerteVue> {
+    return this.http.put<AlerteDto>(`${this.base}/${id}`, req).pipe(map(AlertApi.versAlerte));
+  }
+
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  static niveau(valeur: string | null | undefined): Niveau {
     return NIVEAUX[(valeur ?? '').trim().toUpperCase()] ?? 'JAUNE';
   }
 
   /** Convertit une alerte du back-end vers le modèle affiché par le front. */
-  static versAlerte(dto: AlerteDto): Alerte {
+  static versAlerte(dto: AlerteDto): AlerteVue {
     return {
       id: dto.id,
       region: '',
@@ -58,7 +78,38 @@ export class AlertApi {
       debut: '',
       fin: '',
       statut: 'OUVERTE',
-      message: dto.description ?? ''
+      message: dto.description ?? '',
+      emailAdmin: dto.emailAdmin,
+      niveauBrut: dto.niveau
     };
+  }
+
+  /** Fallback du circuit breaker (503 + degraded) ou Gateway injoignable. */
+  static panne(err: HttpErrorResponse): Panne {
+    if (err.error && typeof err.error === 'object' && err.error.degraded === true) {
+      return 'fallback';
+    }
+    if ([0, 502, 503, 504].includes(err.status) || (err.status === 500 && typeof err.error !== 'object')) {
+      return 'gateway';
+    }
+    return null;
+  }
+
+  /** Message lisible à partir d'une erreur. */
+  static message(err: HttpErrorResponse): string {
+    const panne = AlertApi.panne(err);
+    if (panne === 'fallback') {
+      return `${err.error.message ?? 'Service Alertes temporairement indisponible'}. Le circuit breaker a répondu à la place d'alert-service.`;
+    }
+    if (panne === 'gateway') {
+      return "La Gateway ne répond pas. Vérifiez qu'eureka, api-gateway et alert-service sont démarrés.";
+    }
+    if (err.status === 404) {
+      return 'Alerte introuvable : elle a peut-être déjà été supprimée.';
+    }
+    if (err.status === 400) {
+      return 'Données invalides : vérifiez les champs du formulaire.';
+    }
+    return `Erreur ${err.status}.`;
   }
 }

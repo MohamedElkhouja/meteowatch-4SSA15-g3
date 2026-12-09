@@ -35,3 +35,27 @@
   .alertes li:not(.vide) { grid-template-columns: 72px 1fr; }
   .a-actions { grid-column: 2; padding: 0 0 16px; }
 }
+/* ================= Actions et formulaire (CRUD alert-service) ================= */
+.head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.a-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn.danger { color: var(--vig-rouge); }
+.icon-btn.danger:hover { background: var(--vig-rouge-soft); }
+.confirm { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--vig-rouge-soft); color: #8a1f1b; font-size: 14px; }
+.confirm div { display: flex; gap: 8px; justify-content: flex-end; }
+
+.drawer-head { display: flex; align-items: center; gap: 14px; }
+.drawer-head div { margin-right: auto; }
+.drawer-head p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.drawer-body { display: grid; gap: 22px; align-content: start; }
+.form-section { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
+.form-section legend { font-family: var(--font-num); font-weight: 600; font-size: 14px; color: var(--sea-strong); padding: 0; margin-bottom: 10px; }
+textarea.input { resize: vertical; min-height: 96px; font: inherit; }
+
+.niveaux { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.niveau {
+  position: relative; display: grid; place-items: center; padding: 10px 6px; cursor: pointer; font-size: 14px; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid var(--line); border-top: 4px solid var(--vig); background: var(--surface);
+}
+.niveau input { position: absolute; opacity: 0; pointer-events: none; }
+.niveau:has(input:checked) { background: var(--vig-soft); border-color: var(--vig); }
+.niveau:has(input:focus-visible) { outline: 2px solid var(--sea); outline-offset: 2px; }
