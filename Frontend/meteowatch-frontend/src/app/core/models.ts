@@ -98,7 +98,7 @@ export interface ForecastComparison {
 }
 
 export interface Notification {
-  id: number;
+  id: number | string;
   titre: string;
   message: string;
   canal: 'EMAIL' | 'PUSH';
