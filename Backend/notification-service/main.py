@@ -18,7 +18,7 @@ from py_eureka_client.eureka_client import EurekaClient
 from consumer import demarrer_consumer
 
 SERVICE_NAME = "NOTIFICATION"
-PORT = int(os.getenv("PORT", "8084"))
+PORT = int(os.getenv("PORT", "8086"))
 EUREKA_SERVER = os.getenv("EUREKA_SERVER", "http://localhost:8761/eureka")
 EUREKA_INSTANCE_HOST = os.getenv("EUREKA_INSTANCE_HOST", "127.0.0.1")
 MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017")

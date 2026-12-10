@@ -7,7 +7,7 @@ in MongoDB, and registers with Eureka as `NOTIFICATION`.
 
 | Environment variable | Default | Description |
 |---|---|---|
-| `PORT` | `8084` | HTTP port and registered Eureka instance port |
+| `PORT` | `8086` | HTTP port and registered Eureka instance port |
 | `EUREKA_SERVER` | `http://localhost:8761/eureka` | Eureka server URL |
 | `EUREKA_INSTANCE_HOST` | `127.0.0.1` | Address advertised to Eureka; set to a reachable host when running on another machine |
 | `MONGODB_URI` | `mongodb://localhost:27017` | MongoDB connection URI |
@@ -46,10 +46,10 @@ Start the service:
 python main.py
 ```
 
-The service listens on `http://localhost:8084` by default. Once it starts,
+The service listens on `http://localhost:8086` by default. Once it starts,
 `NOTIFICATION` should appear on the Eureka dashboard at `http://localhost:8761`.
-Swagger UI is available at `http://localhost:8084/docs`, and the OpenAPI
-document is available at `http://localhost:8084/openapi.json`.
+Swagger UI is available at `http://localhost:8086/docs`, and the OpenAPI
+document is available at `http://localhost:8086/openapi.json`.
 MongoDB must be running before the service starts. Template `channel` values
 are `EMAIL` or `PUSH`.
 
@@ -88,7 +88,7 @@ python -m unittest discover -s tests
 | Appelle | serveur SMTP / push | sync | envoi | statut FAILED, nouvelle tentative |
 ## Enregistrement dans Eureka
 
-Instance 1 (port 8084) :
+Instance 1 (port 8086) :
 ```
 .\.venv\Scripts\python.exe main.py
 ```
@@ -100,7 +100,7 @@ $env:PORT=8094; .\.venv\Scripts\python.exe main.py
 
 ![Dashboard Eureka](../../Documentation/Diagrams/notification-service/eureka-dashboard.png)
 # notification-service (Module 6 – Notifications)
-**Responsable :** Mohamed Taher Elkhouja · **Port :** 8084 · **Techno :** FastAPI
+**Responsable :** Mohamed Taher Elkhouja · **Port :** 8086 · **Techno :** FastAPI
 
 ## Responsabilités (contexte borné : diffusion des messages)
 - Envoi des notifications suite aux alertes (email, push)
@@ -137,7 +137,7 @@ Base : **MySQL** — historique transactionnel (statut d'envoi, lu / non lu) et 
 | Appelle | serveur SMTP / push | sync | envoi | statut FAILED, nouvelle tentative |
 ## Enregistrement dans Eureka
 
-Instance 1 (port 8084) :
+Instance 1 (port 8086) :
 ```
 .\.venv\Scripts\python.exe main.py
 ```
