@@ -50,3 +50,7 @@ java -jar plantuml.jar -tsvg docs\diagrammes\use-cases.puml
 ```
 
 PlantUML peut utiliser Graphviz pour améliorer la disposition. Si `dot` est installé et accessible dans le `PATH`, il sera détecté automatiquement.
+    *******************************************************************
+
+*************************************************************************************
+last commit ******************************
