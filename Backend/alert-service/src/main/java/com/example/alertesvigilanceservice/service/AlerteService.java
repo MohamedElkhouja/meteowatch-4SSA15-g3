@@ -4,8 +4,11 @@ import com.example.alertesvigilanceservice.dto.AlerteRequestDto;
 import com.example.alertesvigilanceservice.dto.AlerteResponseDto;
 import com.example.alertesvigilanceservice.entity.Alerte;
 import com.example.alertesvigilanceservice.entity.StatutAlerte;
+import com.example.alertesvigilanceservice.messaging.AlertTriggeredEvent;
 import com.example.alertesvigilanceservice.repository.AlerteRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,9 +17,11 @@ import java.util.Optional;
 public class AlerteService {
 
     private final AlerteRepository alerteRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public AlerteService(AlerteRepository alerteRepository) {
+    public AlerteService(AlerteRepository alerteRepository, ApplicationEventPublisher eventPublisher) {
         this.alerteRepository = alerteRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<AlerteResponseDto> findAll() {
@@ -35,10 +40,23 @@ public class AlerteService {
         return alerteRepository.findById(id).map(this::toResponseDto);
     }
 
+    /**
+     * Crée (déclenche) une alerte. L'événement alert.triggered est publié sur RabbitMQ
+     * après le commit, par {@link com.example.alertesvigilanceservice.messaging.AlertEventPublisher}.
+     */
+    @Transactional
     public AlerteResponseDto create(AlerteRequestDto request) {
         Alerte alerte = new Alerte();
         copyRequest(request, alerte);
-        return toResponseDto(alerteRepository.save(alerte));
+        Alerte saved = alerteRepository.save(alerte);
+        eventPublisher.publishEvent(new AlertTriggeredEvent(
+                saved.getId(),
+                saved.getTitre(),
+                saved.getDescription(),
+                saved.getNiveau(),
+                saved.getStatut().name(),
+                saved.getDateCreation()));
+        return toResponseDto(saved);
     }
 
     /** Modifie le contenu de l'alerte ; le statut ne change qu'avec {@link #cloturer(Long)}. */

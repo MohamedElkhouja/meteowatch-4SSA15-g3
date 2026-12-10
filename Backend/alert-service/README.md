@@ -34,9 +34,21 @@ Base : **PostgreSQL** — historique d'alertes à interroger par statut, niveau 
 |---|---|---|---|---|
 | Consomme | readings-service | async (RabbitMQ) | nouveau relevé | messages conservés dans la file, traités au retour |
 | Appelle | station-service | OpenFeign (sync) | région de la station | alerte créée sans région (fallback) |
-| Publie | notification-service | async (RabbitMQ) | `alert.triggered` (niveau, région, valeur) | file persistante, aucune alerte perdue |
+| Publie | notification-service | async (RabbitMQ) | `alert.triggered` (id, titre, description, niveau, statut, date) | file persistante, aucune alerte perdue ; si RabbitMQ est arrêté, l'alerte reste enregistrée et l'erreur est journalisée |
 
 Justification : le déclenchement est asynchrone pour ne pas ralentir l'enregistrement des relevés.
+
+**Événement publié :** `AlertTriggered` sur l'exchange topic durable `meteowatch.events` (même déclaration que station-service),
+clé de routage `alert.triggered`, à chaque création d'alerte (`POST /api/alertes`). Le message part **après le commit**
+(`@TransactionalEventListener(AFTER_COMMIT)`) : aucune notification pour une alerte non enregistrée.
+JSON (dates ISO-8601) :
+
+```json
+{"alerteId":12,"titre":"Orage 1","description":"Rafales a 100 km/h sur Tanger","niveau":"ORANGE","statut":"OUVERTE","dateCreation":"2026-12-10T13:26:35.6852587"}
+```
+
+Connexion : `RABBIT_HOST`, `RABBIT_USER`, `RABBIT_PASSWORD` (par défaut `localhost`, `guest`, `guest`), port 5672.
+RabbitMQ en local : `cd Backend/station-service && docker compose -f docker-compose.dev.yml up -d rabbitmq` (dashboard http://localhost:15672, guest/guest).
 
 ## Tester avec le Frontend
 

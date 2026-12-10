@@ -1,11 +1,15 @@
 package com.example.alertesvigilanceservice.service;
 
+import com.example.alertesvigilanceservice.dto.AlerteRequestDto;
 import com.example.alertesvigilanceservice.dto.AlerteResponseDto;
 import com.example.alertesvigilanceservice.entity.Alerte;
 import com.example.alertesvigilanceservice.entity.StatutAlerte;
+import com.example.alertesvigilanceservice.messaging.AlertTriggeredEvent;
 import com.example.alertesvigilanceservice.repository.AlerteRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,13 +28,15 @@ import static org.mockito.Mockito.when;
 class AlerteServiceTest {
 
     private AlerteRepository repository;
+    private ApplicationEventPublisher eventPublisher;
     private AlerteService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(AlerteRepository.class);
         when(repository.save(any(Alerte.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new AlerteService(repository);
+        eventPublisher = mock(ApplicationEventPublisher.class);
+        service = new AlerteService(repository, eventPublisher);
     }
 
     private static Alerte alerte(long id, StatutAlerte statut) {
@@ -39,6 +45,25 @@ class AlerteServiceTest {
         a.setTitre("Vents violents");
         a.setStatut(statut);
         return a;
+    }
+
+    @Test
+    void creerUneAlertePublieLEvenementAlertTriggered() {
+        when(repository.save(any(Alerte.class))).thenAnswer(invocation -> {
+            Alerte a = invocation.getArgument(0);
+            a.setId(10L);
+            return a;
+        });
+
+        service.create(new AlerteRequestDto("Canicule", "Plus de 40 degres", "ROUGE", "admin@meteo.fr"));
+
+        ArgumentCaptor<AlertTriggeredEvent> captor = ArgumentCaptor.forClass(AlertTriggeredEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        AlertTriggeredEvent event = captor.getValue();
+        assertEquals(10L, event.alerteId());
+        assertEquals("Canicule", event.titre());
+        assertEquals("ROUGE", event.niveau());
+        assertEquals("OUVERTE", event.statut());
     }
 
     @Test
