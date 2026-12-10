@@ -12,6 +12,8 @@ in MongoDB, and registers with Eureka as `NOTIFICATION`.
 | `EUREKA_INSTANCE_HOST` | `127.0.0.1` | Address advertised to Eureka; set to a reachable host when running on another machine |
 | `MONGODB_URI` | `mongodb://localhost:27017` | MongoDB connection URI |
 | `MONGODB_DATABASE` | `notification_db` | MongoDB database name |
+| `RABBIT_HOST` | `localhost` | RabbitMQ host (port `RABBIT_PORT`, default `5672`) |
+| `RABBIT_USER` / `RABBIT_PASSWORD` | `guest` / `guest` | RabbitMQ credentials |
 
 Notification endpoints require the `X-User-Id` header. This is a demo identity
 mechanism, not authentication; use only behind a trusted gateway that sets the
@@ -79,6 +81,19 @@ python -m unittest discover -s tests
 | DELETE | /api/templates/{id} | Supprimer | 204, 404 |
 
 Événement consommé : `alert.triggered`.
+
+**Consumer RabbitMQ (`consumer.py`, lancé par `main.py` ou seul avec `python consumer.py`) :**
+
+| File (durable) | Source | Format | Notification créée |
+|---|---|---|---|
+| `stationQueue` | station-service, exchange par défaut | texte | `title` = « Nouvelle station », `message` = texte reçu |
+| `alertQueue` | exchange topic `meteowatch.events`, clé `alert.triggered` | JSON d'alert-service | `title` = « Alerte {niveau} : {titre} », `message` = description, `alertId` = alerteId |
+
+Exemple de message `alert.triggered` :
+`{"alerteId":12,"titre":"Orage 1","description":"Rafales a 100 km/h sur Tanger","niveau":"ORANGE","statut":"OUVERTE","dateCreation":"2026-12-10T13:26:35.6852587"}`
+
+Acquittement manuel : `ack` après l'enregistrement MongoDB ; JSON invalide → `nack` sans remise en file (message abandonné, journalisé) ;
+erreur MongoDB → `nack` avec remise en file après 5 s. Si le consumer est arrêté, les alertes attendent dans `alertQueue`.
 
 ## Interactions
 | Direction | Service | Mode | Données | Si indisponible |
