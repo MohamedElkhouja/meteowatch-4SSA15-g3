@@ -1,0 +1,63 @@
+# Identité et port : SERVER_PORT permet de lancer plusieurs instances.
+spring:
+  application:
+    name: readings-service
+  data:
+    mongodb:
+      uri: "${MONGODB_URI:mongodb://localhost:27017/observation_db}"
+      auto-index-creation: true
+  rabbitmq:
+    host: "${RABBITMQ_HOST:localhost}"
+    port: "${RABBITMQ_PORT:5672}"
+    username: "${RABBITMQ_USERNAME:guest}"
+    password: "${RABBITMQ_PASSWORD:guest}"
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
+server:
+  port: "${SERVER_PORT:8084}"
+
+# -------------------- ATELIER 1 : EUREKA CLIENT --------------------
+eureka:
+  client:
+    service-url:
+      defaultZone: "${EUREKA_URL:http://localhost:8761/eureka}"
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: "${spring.application.name}:${server.port}"
+
+# -------------------- ATELIER 2 : SPRING BOOT ACTUATOR --------------------
+# Endpoints exposés pour le TP. En production, protéger les endpoints sensibles.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# Informations retournées par GET /actuator/info
+info:
+  app:
+    name: "${spring.application.name}"
+    version: 1.0.0
+    description: "Microservice de collecte et d'historique des relevés météorologiques"
+    owner: "ramzibh"
+
+app:
+  messaging:
+    exchange: ${APP_MESSAGING_EXCHANGE:meteowatch.events}
+    routing-key-observation-recorded: ${APP_MESSAGING_ROUTING_KEY:observation.recorded}
+    routing-key-station-deactivated: ${STATION_DEACTIVATED_ROUTING_KEY:station.deactivated}
+    queue:
+      station-deactivated: ${STATION_DEACTIVATED_QUEUE:readings.station-deactivated}

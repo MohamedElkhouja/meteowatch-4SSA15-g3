@@ -1,4 +1,10 @@
 {
+  "/api/releves": {
+    "target": "http://127.0.0.1:8085",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
   "/api/alertes": {
     "target": "http://localhost:8080",
     "secure": false,
