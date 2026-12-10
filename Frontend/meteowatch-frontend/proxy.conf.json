@@ -5,6 +5,12 @@
     "changeOrigin": true,
     "logLevel": "warn"
   },
+  "/api/notifications": {
+    "target": "http://localhost:8086",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
   "/api": {
     "target": "http://localhost:8085",
     "secure": false,
