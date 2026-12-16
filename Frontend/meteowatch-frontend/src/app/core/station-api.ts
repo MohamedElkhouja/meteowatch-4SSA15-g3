@@ -9,7 +9,8 @@ export type EtatApi = 'inconnu' | 'connecte' | 'hors-ligne';
 /**
  * Client HTTP de station-service.
  * Toutes les requêtes passent par l'API Gateway : en développement, le proxy
- * Angular (proxy.conf.json) redirige /api vers http://localhost:8085.
+ * Angular (proxy.conf.json) redirige /api/stations et /api/capteurs vers
+ * l'API Gateway (http://localhost:8080), qui route vers lb://station-service.
  */
 @Injectable({ providedIn: 'root' })
 export class StationApi {
@@ -64,9 +65,13 @@ export class StationApi {
     });
   }
 
-  /** Gateway arrêtée, service absent ou circuit breaker ouvert. */
+  /**
+   * Gateway arrêtée, service absent ou circuit breaker ouvert.
+   * Une erreur 500 n'en fait pas partie : c'est une vraie erreur du service,
+   * elle doit être affichée et ne pas faire basculer la page en mode démo.
+   */
   static estIndisponible(err: HttpErrorResponse): boolean {
-    return err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504 || err.status === 500;
+    return err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504;
   }
 
   /** Message lisible à partir d'une erreur du back-end. */
