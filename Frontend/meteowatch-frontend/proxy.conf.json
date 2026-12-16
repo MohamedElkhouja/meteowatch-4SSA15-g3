@@ -18,13 +18,13 @@
     "logLevel": "warn"
   },
   "/api/stations": {
-    "target": "http://localhost:8081",
+    "target": "http://localhost:8080",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "warn"
   },
   "/api/capteurs": {
-    "target": "http://localhost:8081",
+    "target": "http://localhost:8080",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "warn"

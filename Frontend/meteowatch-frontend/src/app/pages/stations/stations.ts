@@ -13,7 +13,7 @@ import { Icon, IconName } from '../../shared/icon';
 type Filtre = 'toutes' | 'actives' | 'inactives';
 
 /**
- * Page Stations – branchée sur station-service via l'API Gateway.
+ * Page Stations – branchée sur station-service via l'API Gateway (port 8080).
  * Si la Gateway ne répond pas, la page passe en mode démonstration :
  * les mêmes actions fonctionnent, mais seulement dans le navigateur.
  */
@@ -198,11 +198,12 @@ export class Stations {
     const cible = this.selection();
 
     if (this.modeDemo()) {
+      // Mode démo : rien n'est envoyé à station-service, on le dit clairement.
       if (mode === 'creer') {
         const id = Math.max(0, ...this.stations().map(s => s.id)) + 1;
-        this.apresEnregistrement({ id, ...req, active: true, capteurs: [] }, 'Station créée');
+        this.apresEnregistrement({ id, ...req, active: true, capteurs: [] }, 'Mode démo : station créée dans le navigateur, non enregistrée');
       } else if (cible) {
-        this.apresEnregistrement({ ...cible, ...req }, 'Modifications enregistrées');
+        this.apresEnregistrement({ ...cible, ...req }, 'Mode démo : modification non enregistrée dans la base');
       }
       return;
     }

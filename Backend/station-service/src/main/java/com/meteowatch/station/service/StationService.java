@@ -63,13 +63,15 @@ public class StationService {
     public StationResponse modifier(Long id, StationRequest req) {
         Station station = getStation(id);
         appliquer(station, req);
-        return StationResponse.from(station);
+        // save explicite : la modification est ecrite dans station_db
+        return StationResponse.from(stationRepository.save(station));
     }
 
     /** Suppression logique : la station est desactivee et l'evenement StationDeactivated est publie. */
     public void supprimer(Long id) {
         Station station = getStation(id);
         station.setActive(false);
+        stationRepository.save(station);
         eventPublisher.publierStationDesactivee(new StationDeactivatedEvent(
                 station.getId(), station.getNom(), station.getVille(), Instant.now()));
     }
@@ -87,7 +89,7 @@ public class StationService {
         Capteur capteur = capteurRepository.findById(capteurId)
                 .orElseThrow(() -> new ResourceNotFoundException("Capteur " + capteurId + " introuvable"));
         capteur.setEtat(req.etat());
-        return CapteurResponse.from(capteur);
+        return CapteurResponse.from(capteurRepository.save(capteur));
     }
 
     private Station getStation(Long id) {
