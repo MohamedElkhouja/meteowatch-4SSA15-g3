@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { StationApi } from '../../core/station-api';
+import { Auth } from '../../core/auth';
 import { STATIONS_DEMO } from '../../core/demo-data';
 import {
   Capteur, EtatCapteur, Station, StationRequest, TYPE_CAPTEUR_LABEL, TypeCapteur, UNITE_PAR_DEFAUT
@@ -26,6 +27,8 @@ type Filtre = 'toutes' | 'actives' | 'inactives';
 })
 export class Stations {
   private readonly api = inject(StationApi);
+  /** Utilisateur connecte (Keycloak) : seul l'admin peut creer, modifier, desactiver. */
+  protected readonly auth = inject(Auth);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly typeLabel = TYPE_CAPTEUR_LABEL;

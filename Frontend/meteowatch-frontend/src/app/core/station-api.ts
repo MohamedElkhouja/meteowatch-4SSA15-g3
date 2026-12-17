@@ -88,6 +88,12 @@ export class StationApi {
         return Object.values(corps.errors).join(' ');
       }
     }
+    if (err.status === 401) {
+      return 'Session expirée : reconnectez-vous.';
+    }
+    if (err.status === 403) {
+      return 'Action réservée à l\'administrateur.';
+    }
     if (err.status === 404) {
       return 'Élément introuvable.';
     }

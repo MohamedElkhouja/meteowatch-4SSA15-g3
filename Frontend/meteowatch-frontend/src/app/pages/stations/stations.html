@@ -20,9 +20,11 @@
         <button class="btn on-dark" type="button" (click)="charger()" [disabled]="chargement()">
           <app-icon name="refresh" /> Actualiser
         </button>
-        <button class="btn primary" type="button" (click)="ouvrirCreation()">
-          <app-icon name="plus" /> Ajouter une station
-        </button>
+        @if (auth.estAdmin) {
+          <button class="btn primary" type="button" (click)="ouvrirCreation()">
+            <app-icon name="plus" /> Ajouter une station
+          </button>
+        }
       </div>
     </div>
 
@@ -78,7 +80,9 @@
           <app-icon name="station" [size]="32" />
           @if (stations().length === 0) {
             <p>Aucune station pour l'instant. Ajoutez la première station du réseau.</p>
-            <button class="btn primary" type="button" (click)="ouvrirCreation()"><app-icon name="plus" /> Ajouter une station</button>
+            @if (auth.estAdmin) {
+              <button class="btn primary" type="button" (click)="ouvrirCreation()"><app-icon name="plus" /> Ajouter une station</button>
+            }
           } @else {
             <p>Aucune station ne correspond à « {{ recherche() }} ».</p>
           }
@@ -178,7 +182,7 @@
               <li [class.panne]="c.etat === 'EN_PANNE'">
                 <span class="cap-icon"><app-icon [name]="iconeType[c.type]" [size]="18" /></span>
                 <span class="cap-type">{{ typeLabel[c.type] }} <small>{{ c.unite }}</small></span>
-                <button class="cap-etat" type="button" (click)="basculerEtat(s, c)" [disabled]="!s.active"
+                <button class="cap-etat" type="button" (click)="basculerEtat(s, c)" [disabled]="!s.active || !auth.estAdmin"
                         [title]="c.etat === 'ACTIF' ? 'Signaler en panne' : 'Remettre en service'">
                   {{ c.etat === 'ACTIF' ? 'Actif' : 'En panne' }}
                 </button>
@@ -186,7 +190,7 @@
             }
           </ul>
 
-          @if (s.active) {
+          @if (s.active && auth.estAdmin) {
             <form class="add-capteur" [formGroup]="capteurForm" (ngSubmit)="ajouterCapteur(s)">
               <select class="select" formControlName="type" (change)="changerType()" aria-label="Type de capteur">
                 @for (t of types; track t) { <option [value]="t">{{ typeLabel[t] }}</option> }
@@ -195,6 +199,7 @@
               <button class="btn small" type="submit"><app-icon name="plus" [size]="16" /> Ajouter</button>
             </form>
 
+            @if (auth.estAdmin) {
             <div class="detail-actions">
               <button class="btn" type="button" (click)="ouvrirModification(s)"><app-icon name="edit" /> Modifier</button>
               @if (!confirmerDesactivation()) {
@@ -209,6 +214,7 @@
                 </div>
               }
             </div>
+            }
           } @else {
             <p class="off-note"><app-icon name="power" [size]="16" /> Station désactivée : elle ne transmet plus de relevés.</p>
           }
