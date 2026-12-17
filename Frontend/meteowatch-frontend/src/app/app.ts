@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { Icon, IconName } from './shared/icon';
 import { StationApi } from './core/station-api';
+import { Auth } from './core/auth';
 
 interface LienMenu {
   chemin: string;
@@ -22,6 +23,8 @@ interface LienMenu {
 })
 export class App {
   private readonly stationApi = inject(StationApi);
+  /** Utilisateur connecte via Keycloak (nom, role, deconnexion). */
+  protected readonly auth = inject(Auth);
 
   protected readonly menuOuvert = signal(false);
   protected readonly etatApi = this.stationApi.etat;
