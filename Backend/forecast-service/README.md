@@ -8,6 +8,7 @@ Service de gestion des prévisions météo par ville. Il récupère les prévisi
 
 - Java 17 et Maven
 - MongoDB accessible (par défaut `mongodb://localhost:27017/forecast_db`)
+- RabbitMQ accessible (par défaut `localhost:5672`) pour publier les événements de prévision
 - Eureka sur `http://localhost:8761` pour résoudre `station-service` et `readings-service`
 - `station-service` démarré pour récupérer les coordonnées d'une ville (ou des prévisions déjà en cache pour utiliser leurs coordonnées)
 - Accès réseau à Open-Meteo pour actualiser les prévisions
@@ -29,6 +30,10 @@ Variables de configuration facultatives :
 | Variable | Valeur par défaut | Utilisation |
 |---|---|---|
 | `MONGODB_URI` | `mongodb://localhost:27017/forecast_db` | URI MongoDB |
+| `RABBIT_HOST` | `localhost` | Hôte RabbitMQ |
+| `RABBIT_PORT` | `5672` | Port RabbitMQ |
+| `RABBIT_USER` | `guest` | Utilisateur RabbitMQ |
+| `RABBIT_PASSWORD` | `guest` | Mot de passe RabbitMQ |
 | `EUREKA_URL` | `http://localhost:8761/eureka` | URL Eureka |
 | `CONFIG_SERVER_URL` | `http://localhost:8888` | URL du Config Server facultatif |
 
@@ -85,8 +90,9 @@ La comparaison renvoie `observedTemp: null`, `gap: null` et `readingsAvailable: 
 | Open-Meteo | HTTP synchrone (`RestClient`) | Prévisions quotidiennes sur 7 jours | 502 avec les prévisions déjà stockées |
 | `station-service` | OpenFeign via Eureka | `GET /api/stations?ville={city}`; utilise `latitude`, `longitude`, `id`, `active` de la réponse | Utilise les dernières coordonnées en cache, sinon 404 |
 | `readings-service` | OpenFeign via Eureka | Selon son README : `GET /api/readings?stationId=&from=&to=` | Comparaison sans relevés |
+| RabbitMQ | Événement asynchrone | Publie `forecast.refreshed` sur l'exchange topic `meteowatch.events` après l'enregistrement des 7 prévisions | L'actualisation REST réussit, mais l'événement est journalisé comme non publié |
 
-Le dépôt contient actuellement le README, mais pas le contrôleur ni la configuration de `readings-service`. Son client Feign suit donc le contrat documenté et doit être vérifié contre l'implémentation réelle lorsqu'elle sera disponible.
+L'événement contient la ville, les données des sept jours (date, températures min/max, précipitations et vent) et l'heure de publication. Les consommateurs doivent lier une file à `meteowatch.events` avec la clé `forecast.refreshed`.
 
 ## Documentation et santé
 

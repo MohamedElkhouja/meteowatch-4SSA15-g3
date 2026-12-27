@@ -5,6 +5,7 @@ import com.meteowatch.forecast.client.StationClient;
 import com.meteowatch.forecast.dto.OpenMeteoResponse;
 import com.meteowatch.forecast.dto.StationDto;
 import com.meteowatch.forecast.exception.ExternalApiException;
+import com.meteowatch.forecast.messaging.ForecastEventPublisher;
 import com.meteowatch.forecast.model.Forecast;
 import com.meteowatch.forecast.repository.ForecastRepository;
 import feign.FeignException;
@@ -40,13 +41,16 @@ class ForecastServiceTest {
     private OpenMeteoClient openMeteoClient;
     @Mock
     private ReadingsLookupService readingsLookupService;
+    @Mock
+    private ForecastEventPublisher forecastEventPublisher;
 
     private ForecastService forecastService;
 
     @BeforeEach
     void setUp() {
         forecastService = new ForecastService(
-                forecastRepository, stationClient, openMeteoClient, readingsLookupService);
+                forecastRepository, stationClient, openMeteoClient, readingsLookupService,
+                forecastEventPublisher);
     }
 
     @Test
@@ -65,6 +69,8 @@ class ForecastServiceTest {
 
         assertEquals(storedForecasts, exception.getLastStoredForecasts());
         verify(forecastRepository, never()).save(any(Forecast.class));
+        verify(forecastEventPublisher, never())
+                .publishForecastsRefreshed(any(), any());
     }
 
     @Test
@@ -86,6 +92,7 @@ class ForecastServiceTest {
         assertEquals(10.2, forecasts.get(0).getLongitude());
         verify(openMeteoClient).fetchForecast(36.8, 10.2);
         verify(forecastRepository, org.mockito.Mockito.times(7)).save(any(Forecast.class));
+        verify(forecastEventPublisher).publishForecastsRefreshed("Tunis", forecasts);
     }
 
     @Test
@@ -112,6 +119,7 @@ class ForecastServiceTest {
         assertSame(existingForecast, forecasts.get(0));
         assertEquals("existing-id", forecasts.get(0).getId());
         verify(forecastRepository, org.mockito.Mockito.times(7)).save(any(Forecast.class));
+        verify(forecastEventPublisher).publishForecastsRefreshed("Tunis", forecasts);
     }
 
     private static OpenMeteoResponse openMeteoResponse() {

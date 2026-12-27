@@ -9,6 +9,7 @@ import com.meteowatch.forecast.dto.ReadingDto;
 import com.meteowatch.forecast.dto.StationDto;
 import com.meteowatch.forecast.exception.ExternalApiException;
 import com.meteowatch.forecast.exception.ResourceNotFoundException;
+import com.meteowatch.forecast.messaging.ForecastEventPublisher;
 import com.meteowatch.forecast.model.Forecast;
 import com.meteowatch.forecast.repository.ForecastRepository;
 import feign.FeignException;
@@ -34,17 +35,20 @@ public class ForecastService {
     private final StationClient stationClient;
     private final OpenMeteoClient openMeteoClient;
     private final ReadingsLookupService readingsLookupService;
+    private final ForecastEventPublisher forecastEventPublisher;
 
     public ForecastService(
             ForecastRepository forecastRepository,
             StationClient stationClient,
             OpenMeteoClient openMeteoClient,
-            ReadingsLookupService readingsLookupService) {
+            ReadingsLookupService readingsLookupService,
+            ForecastEventPublisher forecastEventPublisher) {
 
         this.forecastRepository = forecastRepository;
         this.stationClient = stationClient;
         this.openMeteoClient = openMeteoClient;
         this.readingsLookupService = readingsLookupService;
+        this.forecastEventPublisher = forecastEventPublisher;
     }
 
     // Refresh forecasts using Open-Meteo
@@ -116,6 +120,7 @@ public class ForecastService {
             savedForecasts.add(forecastRepository.save(forecast));
         }
 
+        forecastEventPublisher.publishForecastsRefreshed(city, savedForecasts);
         return savedForecasts;
     }
 
