@@ -15,7 +15,7 @@ npm start          # = ng serve, avec le proxy vers la Gateway
 
 Ouvrir **http://localhost:4200**.
 
-Pour tester Relevés avec les données réelles, démarrer MongoDB, RabbitMQ, Eureka (8761), readings-service (8084) et api-gateway (8085). Station-service (8081) est nécessaire pour valider une station ; sans lui, les relevés sont enregistrés avec le statut « à valider ».
+Pour tester Relevés avec les données réelles, démarrer MongoDB, RabbitMQ, Eureka (8761), readings-service (8084) et api-gateway (8080). Station-service (8081) est nécessaire pour valider une station ; sans lui, les relevés sont enregistrés avec le statut « à valider ».
 Sans Gateway, les pages s'affichent quand même avec des données de démonstration.
 
 ## Comment le front appelle le back-end
@@ -23,10 +23,10 @@ Sans Gateway, les pages s'affichent quand même avec des données de démonstrat
 Le front n'appelle **jamais** un microservice directement : tout passe par l'**API Gateway**.
 
 ```
-Navigateur (4200) ──/api/...──► proxy Angular ──► API Gateway (8085) ──lb://──► microservices
+Navigateur (4200) ──/api/...──► proxy Angular ──► API Gateway (8080) ──lb://──► microservices
 ```
 
-Le fichier `proxy.conf.json` redirige `/api/releves` vers `http://127.0.0.1:8085` et les autres routes selon leur service.
+Le fichier `proxy.conf.json` redirige `/api/releves` vers `http://localhost:8080` (API Gateway) et les autres routes selon leur service.
 Si la Gateway Relevés change de port, modifier uniquement le `target` de `/api/releves`.
 Le proxy évite aussi les erreurs CORS en développement.
 

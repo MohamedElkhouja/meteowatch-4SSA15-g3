@@ -4,15 +4,16 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import java.time.Instant;
 
+/** Reading as returned by readings-service; field names follow its JSON contract. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ReadingDto(
-        Long id,
-        Long stationId,
-        Instant timestamp,
+        String id,
+        String stationId,
+        Instant horodatage,
         Double temperature,
-        Double humidity,
-        Double pressure,
-        Double windSpeed,
-        Double rain
+        Double humidite,
+        Double pression,
+        Double vitesseVent,
+        Double precipitation
 ) {
 }

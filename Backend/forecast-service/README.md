@@ -89,7 +89,7 @@ La comparaison renvoie `observedTemp: null`, `gap: null` et `readingsAvailable: 
 |---|---|---|---|
 | Open-Meteo | HTTP synchrone (`RestClient`) | Prévisions quotidiennes sur 7 jours | 502 avec les prévisions déjà stockées |
 | `station-service` | OpenFeign via Eureka | `GET /api/stations?ville={city}`; utilise `latitude`, `longitude`, `id`, `active` de la réponse | Utilise les dernières coordonnées en cache, sinon 404 |
-| `readings-service` | OpenFeign via Eureka | Selon son README : `GET /api/readings?stationId=&from=&to=` | Comparaison sans relevés |
+| `readings-service` | OpenFeign via Eureka | `GET /api/releves?stationId=&from=&to=&page=&size=` (réponse paginée) | Comparaison sans relevés |
 | RabbitMQ | Événement asynchrone | Publie `forecast.refreshed` sur l'exchange topic `meteowatch.events` après l'enregistrement des 7 prévisions | L'actualisation REST réussit, mais l'événement est journalisé comme non publié |
 
 L'événement contient la ville, les données des sept jours (date, températures min/max, précipitations et vent) et l'heure de publication. Les consommateurs doivent lier une file à `meteowatch.events` avec la clé `forecast.refreshed`.
