@@ -15,7 +15,7 @@ npm start          # = ng serve, avec le proxy vers la Gateway
 
 Ouvrir **http://localhost:4200**.
 
-Pour voir les vraies données, démarrer d'abord : PostgreSQL, Eureka (8761), station-service (8081) et api-gateway (8085).
+Pour tester Relevés avec les données réelles, démarrer MongoDB, RabbitMQ, Eureka (8761), readings-service (8084) et api-gateway (8085). Station-service (8081) est nécessaire pour valider une station ; sans lui, les relevés sont enregistrés avec le statut « à valider ».
 Sans Gateway, les pages s'affichent quand même avec des données de démonstration.
 
 ## Comment le front appelle le back-end
@@ -26,8 +26,8 @@ Le front n'appelle **jamais** un microservice directement : tout passe par l'**A
 Navigateur (4200) ──/api/...──► proxy Angular ──► API Gateway (8085) ──lb://──► microservices
 ```
 
-Le fichier `proxy.conf.json` redirige `/api` vers `http://localhost:8085`.
-Si la Gateway change de port, modifier uniquement la ligne `target` de ce fichier.
+Le fichier `proxy.conf.json` redirige `/api/releves` vers `http://127.0.0.1:8085` et les autres routes selon leur service.
+Si la Gateway Relevés change de port, modifier uniquement le `target` de `/api/releves`.
 Le proxy évite aussi les erreurs CORS en développement.
 
 ## Pages et état d'avancement
@@ -36,7 +36,7 @@ Le proxy évite aussi les erreurs CORS en développement.
 |---|---|---|---|---|
 | Tableau de bord | `/tableau-de-bord` | analytics-service (8087) | Toute l'équipe | Démo (nombre de stations en direct) |
 | Stations | `/stations` | station-service (8081) | Maha Hammami | **Branchée sur l'API** |
-| Relevés | `/releves` | readings-service (8084) | Ramzi Ben Hmida | Démo |
+| Relevés | `/releves` | readings-service (8084) | Ramzi Ben Hmida | **Branchée sur l'API** |
 | Prévisions | `/previsions` | forecast-service (8085) | Amine Arfaoui | **Branchée sur l'API** |
 | Alertes | `/alertes` | alert-service (8082) | Linda Nebily | Démo |
 | Notifications | `/notifications` | notification-service (8086) | Mohamed Taher Elkhouja | Démo |
