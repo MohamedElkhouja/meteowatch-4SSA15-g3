@@ -36,6 +36,10 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/stations/**", "/api/capteurs/**").hasAnyRole("user", "admin")
                         // Creation, modification, suppression : admin seulement
                         .pathMatchers("/api/stations/**", "/api/capteurs/**").hasRole("admin")
+                        // Abonnes d'une region : appel interne de notification-service, jamais via la gateway
+                        .pathMatchers("/api/users/subscribers").denyAll()
+                        // Liste de tous les utilisateurs : admin seulement
+                        .pathMatchers(HttpMethod.GET, "/api/users").hasRole("admin")
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter())))
