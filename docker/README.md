@@ -10,6 +10,8 @@ docker compose -f docker/docker-compose.yml ps
 docker compose -f docker/docker-compose.yml down
 ```
 
+Tests, une fois les services lances : `bash docker/test.sh` (stations) et `bash docker/test-users.sh` (utilisateurs).
+
 Arretez d'abord les services lances dans IntelliJ (ports 8080, 8089 et 8761).
 
 | Adresse | Role |
