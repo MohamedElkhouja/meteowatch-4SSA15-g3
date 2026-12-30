@@ -170,6 +170,7 @@ export class Utilisateurs {
 
   private envoyer<T>(requete: Observable<T>, message: string, appliquer: (resultat: T) => void): void {
     this.envoi.set(true);
+    this.toast.set(null);
     this.erreur.set(null);
     requete.subscribe({
       next: resultat => {
