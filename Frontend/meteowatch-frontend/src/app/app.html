@@ -61,11 +61,12 @@
       </button>
 
       <div class="user">
-        <span class="avatar" aria-hidden="true">MH</span>
+        <span class="avatar" aria-hidden="true">{{ auth.initiales }}</span>
         <span class="user-text">
-          <strong>Maha Hammami</strong>
-          <small>Administratrice</small>
+          <strong>{{ auth.nom }}</strong>
+          <small>{{ auth.libelleRole }}</small>
         </span>
+        <button class="btn small" type="button" (click)="auth.deconnecter()" title="Se déconnecter (Keycloak)">Déconnexion</button>
       </div>
     </header>
 

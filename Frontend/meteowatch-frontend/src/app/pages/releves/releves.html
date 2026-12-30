@@ -2,64 +2,203 @@
   <header class="page-head">
     <div>
       <h1 class="title"><span class="page-icon" data-tone="orange"><app-icon name="thermometer" [size]="22" /></span>Relevés</h1>
-      <p>Les mesures transmises par les capteurs toutes les deux heures. Un relevé n'est enregistré que si sa station existe dans station-service.</p>
+      <p>Mesures météorologiques des dernières 24 heures, chargées directement depuis readings-service.</p>
     </div>
-    <label class="field station-pick">
-      Station
-      <select class="select" [value]="station()" (change)="station.set($any($event.target).value)">
-        @for (s of stations; track s.nom) { <option [value]="s.nom">{{ s.nom }}</option> }
-      </select>
-    </label>
+    <div class="station-filter">
+      <label class="field station-pick">
+        Identifiant de station
+        <input
+          class="input"
+          type="text"
+          inputmode="numeric"
+          maxlength="64"
+          [value]="stationId()"
+          (input)="onStationInput($event)"
+          aria-describedby="station-help"
+        />
+        <small id="station-help">Utilisez l’identifiant enregistré dans station-service.</small>
+      </label>
+      <button class="btn" type="button" (click)="charger()" [disabled]="loading() || !stationId().trim()">
+        <app-icon name="refresh" />
+        {{ loading() ? 'Chargement…' : 'Actualiser' }}
+      </button>
+    </div>
   </header>
 
-  <div class="now">
-    <div class="now-main">
-      <span class="muted">Dernier relevé à {{ resume().dernier.date | date: 'HH:mm' }}</span>
-      <strong class="num">{{ resume().dernier.temperature | number: '1.1-1' }}<sup>°C</sup></strong>
-      <span class="muted">Min {{ resume().min | number: '1.1-1' }}° / max {{ resume().max | number: '1.1-1' }}° sur 24 h</span>
-    </div>
-    <ul class="now-list">
-      <li><app-icon name="droplet" /> <span>Humidité</span> <strong class="num">{{ resume().dernier.humidite }} %</strong></li>
-      <li><app-icon name="gauge" /> <span>Pression</span> <strong class="num">{{ resume().dernier.pression | number: '1.0-1' }} hPa</strong></li>
-      <li><app-icon name="wind" /> <span>Vent max 24 h</span> <strong class="num">{{ resume().ventMax }} km/h</strong></li>
-      <li><app-icon name="rain" /> <span>Pluie 24 h</span> <strong class="num">{{ resume().pluie | number: '1.0-1' }} mm</strong></li>
-    </ul>
-  </div>
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (success(); as message) {
+    <p class="notice success" role="status">{{ message }}</p>
+  }
 
-  <article class="panel">
-    <div class="panel-head"><h2>Température sur 24 heures</h2></div>
-    <app-line-chart [series]="series()" [labels]="heures()" unite="°" [titre]="'Température à ' + station()" />
+  <section class="overview" aria-label="Résumé des relevés des dernières 24 heures">
+    <div class="now">
+      <div class="now-main">
+        <span class="eyebrow">Dernière mesure enregistrée</span>
+        @if (resume(); as r) {
+          <strong class="num">{{ r.dernier.temperature | number: '1.1-1' }}<sup>°C</sup></strong>
+          <span class="muted">{{ r.dernier.horodatage | date: 'EEEE d MMMM, HH:mm' }}</span>
+        } @else if (loading()) {
+          <strong class="now-empty">Chargement…</strong>
+          <span class="muted">Lecture des données de la station {{ stationId() }}</span>
+        } @else {
+          <strong class="now-empty">Aucune mesure</strong>
+          <span class="muted">Aucun relevé trouvé pour cette station sur 24 h.</span>
+        }
+      </div>
+      @if (resume(); as r) {
+        <div class="temperature-range">
+          <span>Température minimale</span>
+          <strong class="num">{{ r.min | number: '1.1-1' }} °C</strong>
+          <span class="range-divider"></span>
+          <span>Température maximale</span>
+          <strong class="num">{{ r.max | number: '1.1-1' }} °C</strong>
+        </div>
+      }
+    </div>
+
+    @if (resume(); as r) {
+      <div class="summary-cards">
+        <article class="summary-card" data-tone="sky">
+          <span class="summary-icon"><app-icon name="droplet" /></span>
+          <span class="summary-label">Humidité</span>
+          <strong class="num">{{ r.dernier.humidite }}<small>%</small></strong>
+          <span class="summary-caption">Dernière mesure</span>
+        </article>
+        <article class="summary-card" data-tone="sea">
+          <span class="summary-icon"><app-icon name="gauge" /></span>
+          <span class="summary-label">Pression</span>
+          <strong class="num">{{ r.dernier.pression | number: '1.0-1' }}<small>hPa</small></strong>
+          <span class="summary-caption">Dernière mesure</span>
+        </article>
+        <article class="summary-card" data-tone="orange">
+          <span class="summary-icon"><app-icon name="wind" /></span>
+          <span class="summary-label">Vent maximal</span>
+          <strong class="num">{{ r.ventMax | number: '1.0-1' }}<small>km/h</small></strong>
+          <span class="summary-caption">Sur les dernières 24 h</span>
+        </article>
+        <article class="summary-card" data-tone="vert">
+          <span class="summary-icon"><app-icon name="rain" /></span>
+          <span class="summary-label">Précipitations</span>
+          <strong class="num">{{ r.pluie | number: '1.0-1' }}<small>mm</small></strong>
+          <span class="summary-caption">Cumul sur 24 h</span>
+        </article>
+      </div>
+    }
+  </section>
+
+  <article class="panel chart-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Évolution de la température</h2>
+        <p>Relevés reçus pendant les dernières 24 heures</p>
+      </div>
+      <span class="badge info">24 h</span>
+    </div>
+    @if (releves().length > 0) {
+      <app-line-chart [series]="series()" [labels]="heures()" unite="°" [titre]="'Température, station ' + stationId()" />
+    } @else if (!loading()) {
+      <div class="empty chart-empty">
+        <app-icon name="chart" [size]="28" />
+        <strong>Pas encore de données à afficher</strong>
+        <span>Les températures apparaîtront ici après réception de relevés.</span>
+      </div>
+    }
   </article>
 
   <article class="panel flush">
-    <div class="panel-head"><h2>Historique</h2><p>{{ releves().length }} relevés</p></div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Date et heure</th>
-            <th class="num">Température</th>
-            <th class="num">Humidité</th>
-            <th class="num">Pression</th>
-            <th class="num">Vent</th>
-            <th class="num">Pluie</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of releves().slice().reverse(); track r.date) {
-            <tr>
-              <td>{{ r.date | date: 'EEE d MMM, HH:mm' }}</td>
-              <td class="num">{{ r.temperature | number: '1.1-1' }} °C</td>
-              <td class="num">{{ r.humidite }} %</td>
-              <td class="num">{{ r.pression | number: '1.1-1' }} hPa</td>
-              <td class="num">{{ r.vent }} km/h</td>
-              <td class="num">{{ r.pluie ? (r.pluie | number: '1.1-1') + ' mm' : '–' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="panel-head">
+      <div>
+        <h2>Historique des mesures</h2>
+        <p>Station {{ stationId() }} · dernières 24 heures</p>
+      </div>
+      <span class="badge info">{{ totalElements() }} relevé{{ totalElements() > 1 ? 's' : '' }}</span>
     </div>
+    @if (loading() && releves().length === 0) {
+      <div class="empty" role="status">Chargement des relevés…</div>
+    } @else if (releves().length === 0) {
+      <div class="empty">
+        <app-icon name="database" [size]="28" />
+        <strong>Aucun relevé pour cette station</strong>
+        <span>Ajoutez une mesure ci-dessous ou vérifiez l’identifiant de station.</span>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date et heure</th>
+              <th class="num">Température</th>
+              <th class="num">Humidité</th>
+              <th class="num">Pression</th>
+              <th class="num">Vent</th>
+              <th class="num">Précipitations</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of releves().slice().reverse(); track r.id) {
+              <tr>
+                <td>{{ r.horodatage | date: 'EEE d MMM, HH:mm' }}</td>
+                <td class="num">{{ r.temperature | number: '1.1-1' }} °C</td>
+                <td class="num">{{ r.humidite | number: '1.0-1' }} %</td>
+                <td class="num">{{ r.pression | number: '1.1-1' }} hPa</td>
+                <td class="num">{{ r.vitesseVent | number: '1.1-1' }} km/h</td>
+                <td class="num">{{ r.precipitation | number: '1.1-1' }} mm</td>
+                <td>
+                  <span class="badge" [class.ok]="r.statut === 'VALIDE'" [class.off]="r.statut !== 'VALIDE'">
+                    {{ r.statut === 'VALIDE' ? 'Validé' : 'À valider' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </article>
 
-  <app-demo-banner service="readings-service" [port]="8084" base="MongoDB observation_db" responsable="Ramzi Ben Hmida" />
+  <article class="panel create-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Enregistrer un relevé</h2>
+        <p>La station {{ stationId() }} sera vérifiée par readings-service avant l’enregistrement.</p>
+      </div>
+      <span class="badge info plain"><app-icon name="database" [size]="14" /> MongoDB</span>
+    </div>
+    <form class="reading-form" (submit)="creer($event)">
+      <label class="field">
+        Date et heure
+        <input class="input" type="datetime-local" name="horodatage" required [value]="horodatageInitial" />
+      </label>
+      <label class="field">
+        Température (°C)
+        <input class="input" type="number" name="temperature" min="-90" max="60" step="0.1" required />
+      </label>
+      <label class="field">
+        Humidité (%)
+        <input class="input" type="number" name="humidite" min="0" max="100" step="0.1" required />
+      </label>
+      <label class="field">
+        Pression (hPa)
+        <input class="input" type="number" name="pression" min="800" max="1100" step="0.1" required />
+      </label>
+      <label class="field">
+        Vitesse du vent (km/h)
+        <input class="input" type="number" name="vitesseVent" min="0" step="0.1" required />
+      </label>
+      <label class="field">
+        Précipitations (mm)
+        <input class="input" type="number" name="precipitation" min="0" step="0.1" required />
+      </label>
+      <div class="form-actions">
+        <small>La date ne peut pas être dans le futur. Un relevé en attente de validation sera signalé.</small>
+        <button class="btn primary" type="submit" [disabled]="saving() || !stationId().trim()">
+          <app-icon name="plus" />
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer la mesure' }}
+        </button>
+      </div>
+    </form>
+  </article>
 </section>
