@@ -5,6 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 
 import { StationApi } from '../../core/station-api';
 import { Auth } from '../../core/auth';
+import { StatsStations } from './stats-stations';
 import { STATIONS_DEMO } from '../../core/demo-data';
 import {
   Capteur, EtatCapteur, Station, StationRequest, TYPE_CAPTEUR_LABEL, TypeCapteur, UNITE_PAR_DEFAUT
@@ -20,7 +21,7 @@ type Filtre = 'toutes' | 'actives' | 'inactives';
  */
 @Component({
   selector: 'app-stations',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, Icon],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, Icon, StatsStations],
   templateUrl: './stations.html',
   styleUrl: './stations.scss',
   host: { '(document:keydown.escape)': 'fermerFormulaire()' }
