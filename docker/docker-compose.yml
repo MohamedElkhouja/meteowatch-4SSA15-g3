@@ -1,5 +1,5 @@
-# Partie stations de MeteoWatch : PostgreSQL, RabbitMQ, Keycloak, Eureka,
-# station-service et API Gateway.
+# Parties stations et utilisateurs de MeteoWatch : PostgreSQL, RabbitMQ, Keycloak,
+# Eureka, station-service, user-service et API Gateway.
 # Lancement depuis la racine du projet :
 #   docker compose -f docker/docker-compose.yml up --build -d
 name: meteowatch-stations
@@ -18,6 +18,19 @@ services:
       - station-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U meteo -d station_db"]
+      interval: 5s
+      retries: 20
+
+  postgres-user:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: subscription_db
+      POSTGRES_USER: meteo
+      POSTGRES_PASSWORD: meteo
+    volumes:
+      - subscription-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meteo -d subscription_db"]
       interval: 5s
       retries: 20
 
@@ -71,6 +84,28 @@ services:
         condition: service_started
     restart: on-failure
 
+  # Port 8083 non publie : /api/users/subscribers est un appel interne sans jeton
+  user-service:
+    build:
+      context: ../Backend/user-service
+      dockerfile: ../../docker/java.Dockerfile
+    image: ${DOCKERHUB_USER:-meteowatch}/meteowatch-user-service
+    environment:
+      <<: *java
+      DB_HOST: postgres-user
+      EUREKA_URL: http://eureka:8761/eureka
+      # Memes adresses Keycloak que api-gateway
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8089/realms/MeteoWatch
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/MeteoWatch/protocol/openid-connect/certs
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      eureka:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    restart: on-failure
+
   api-gateway:
     build:
       context: ../Backend/api-gateway
@@ -90,3 +125,4 @@ services:
 
 volumes:
   station-data:
+  subscription-data:

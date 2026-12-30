@@ -1,6 +1,7 @@
-# Docker : partie stations
+# Docker : parties stations et utilisateurs
 
-Services : PostgreSQL, RabbitMQ, Keycloak, Eureka, station-service, API Gateway.
+Services : PostgreSQL (une base par service), RabbitMQ, Keycloak, Eureka, station-service,
+user-service, API Gateway.
 Chaque service Spring est construit avec `java.Dockerfile`.
 
 ```
@@ -14,7 +15,7 @@ Arretez d'abord les services lances dans IntelliJ (ports 8080, 8089 et 8761).
 | Adresse | Role |
 |---|---|
 | http://localhost:8761 | Eureka |
-| http://localhost:8080/swagger-ui.html | Swagger (choisir Stations) |
+| http://localhost:8080/swagger-ui.html | Swagger (choisir Stations ou Utilisateurs) |
 | http://localhost:8089 | Keycloak (admin / admin) |
 | http://localhost:15672 | RabbitMQ (guest / guest) |
 
