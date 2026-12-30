@@ -7,9 +7,10 @@ Le front Angular ouvre la page de connexion Keycloak au démarrage, puis envoie 
 |---|---|
 | Keycloak | http://localhost:8089 (admin / admin) |
 | Realm | `MeteoWatch` |
-| Client de la gateway | `gateway` (confidentiel, rôles `admin` et `user`) |
+| Client de la gateway | `gateway` (confidentiel, rôles `admin`, `meteorologue` et `user`) |
 | Client du front | `meteowatch-front` (public, http://localhost:4200) |
-| Utilisateurs de test | `maha` / `maha123` (admin) – `ali` / `ali123` (user) |
+| Utilisateurs de test | `maha` / `maha123` (admin) – `ali` / `ali123` (user) – `meteorologue` / `meteorologue123` (meteorologue) |
+| Rôles de realm | `ADMIN` (maha), `METEOROLOGUE` (meteorologue), `USER` (ali), en plus du rôle client |
 
 ## Installation (une seule fois par PC)
 
@@ -26,7 +27,10 @@ Le front Angular ouvre la page de connexion Keycloak au démarrage, puis envoie 
 3. Importer le realm : ouvrir http://localhost:8089, se connecter (admin / admin),
    **Manage realms → Create realm → Resource file → Browse**, choisir `Backend/keycloak/meteowatch-realm.json`, puis **Create**.
 
-Le realm, les deux clients, les rôles et les utilisateurs `maha` et `ali` sont créés.
+Le realm, les deux clients, les rôles et les utilisateurs `maha`, `ali` et `meteorologue` sont créés.
+
+Si le realm existe déjà, l'import ne le met pas à jour : le supprimer puis le réimporter pour obtenir
+les rôles et l'utilisateur ajoutés.
 
 ## Ordre de démarrage
 
@@ -38,6 +42,8 @@ Keycloak (8089) → Eureka (8761) → les microservices → api-gateway (8080) �
 |---|---|
 | `GET /api/stations/**`, `GET /api/capteurs/**` | `user`, `admin` |
 | autres méthodes sur `/api/stations/**`, `/api/capteurs/**` | `admin` |
+| `GET /api/users` (liste complète) | `admin` |
+| `/api/users/subscribers` | personne : appel interne de notification-service, sans passer par la gateway |
 | tout le reste de `/api/**` | tout utilisateur connecté |
 | `/eureka/**` | libre |
 

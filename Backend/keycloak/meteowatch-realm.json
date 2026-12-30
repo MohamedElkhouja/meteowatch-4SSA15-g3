@@ -79,6 +79,27 @@
         "composite": false,
         "clientRole": false,
         "attributes": {}
+      },
+      {
+        "name": "ADMIN",
+        "description": "Administrateur",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "METEOROLOGUE",
+        "description": "Meteorologue",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "USER",
+        "description": "Citoyen",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
       }
     ],
     "client": {
@@ -386,6 +407,13 @@
           "composite": false,
           "clientRole": true,
           "attributes": {}
+        },
+        {
+          "name": "meteorologue",
+          "description": "",
+          "composite": false,
+          "clientRole": true,
+          "attributes": {}
         }
       ]
     }
@@ -462,7 +490,10 @@
         "gateway": [
           "admin"
         ]
-      }
+      },
+      "realmRoles": [
+        "ADMIN"
+      ]
     },
     {
       "username": "ali",
@@ -481,6 +512,32 @@
       "clientRoles": {
         "gateway": [
           "user"
+        ]
+      },
+      "realmRoles": [
+        "USER"
+      ]
+    },
+    {
+      "username": "meteorologue",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Meteorologue",
+      "lastName": "Test",
+      "email": "meteorologue@meteowatch.tn",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "meteorologue123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "METEOROLOGUE"
+      ],
+      "clientRoles": {
+        "gateway": [
+          "meteorologue"
         ]
       }
     }
