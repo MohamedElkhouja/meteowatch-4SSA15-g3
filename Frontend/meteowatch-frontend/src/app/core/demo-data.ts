@@ -1,5 +1,5 @@
 import {
-  Alerte, Notification, PrevisionJour, Releve, Station, Utilisateur, VigilanceRegion, Ciel
+  Alerte, Notification, PrevisionJour, Releve, Station, VigilanceRegion, Ciel
 } from './models';
 
 /*
@@ -168,17 +168,4 @@ export const NOTIFICATIONS_DEMO: Notification[] = [
     canal: 'EMAIL', date: ilYa(52), lue: true, niveau: 'JAUNE' },
   { id: 6, titre: 'Vigilance rouge – Tozeur', message: 'Vent de sable : visibilité inférieure à 200 m.',
     canal: 'PUSH', date: ilYa(140), lue: true, niveau: 'ROUGE' }
-];
-
-export const UTILISATEURS_DEMO: Utilisateur[] = [
-  { id: 1, nom: 'Maha Hammami', email: 'maha.hammami@meteowatch.tn', role: 'ADMIN', regions: ['Tunis'], actif: true },
-  { id: 2, nom: 'Linda Nebily', email: 'linda.nebily@meteowatch.tn', role: 'METEOROLOGUE', regions: ['Tunis', 'Nabeul'], actif: true },
-  { id: 3, nom: 'Chaima Amri', email: 'chaima.amri@meteowatch.tn', role: 'ADMIN', regions: ['Sousse'], actif: true },
-  { id: 4, nom: 'Ramzi Ben Hmida', email: 'ramzi.benhmida@meteowatch.tn', role: 'METEOROLOGUE', regions: ['Sfax', 'Gabès'], actif: true },
-  { id: 5, nom: 'Amine Arfaoui', email: 'amine.arfaoui@meteowatch.tn', role: 'METEOROLOGUE', regions: ['Bizerte'], actif: true },
-  { id: 6, nom: 'Mohamed Taher Elkhouja', email: 'mt.elkhouja@meteowatch.tn', role: 'ADMIN', regions: ['Monastir'], actif: true },
-  { id: 7, nom: 'Sami Trabelsi', email: 'sami.trabelsi@gmail.com', role: 'USER', regions: ['Nabeul', 'Tunis'], actif: true },
-  { id: 8, nom: 'Ines Gharbi', email: 'ines.gharbi@gmail.com', role: 'USER', regions: ['Bizerte'], actif: true },
-  { id: 9, nom: 'Youssef Jaziri', email: 'y.jaziri@outlook.com', role: 'USER', regions: ['Tozeur'], actif: false },
-  { id: 10, nom: 'Nour Ben Salah', email: 'nour.bensalah@gmail.com', role: 'USER', regions: ['Sfax', 'Sousse', 'Monastir'], actif: true }
 ];

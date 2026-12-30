@@ -40,7 +40,7 @@ Le proxy évite aussi les erreurs CORS en développement.
 | Prévisions | `/previsions` | forecast-service (8085) | Amine Arfaoui | **Branchée sur l'API** |
 | Alertes | `/alertes` | alert-service (8082) | Linda Nebily | Démo |
 | Notifications | `/notifications` | notification-service (8086) | Mohamed Taher Elkhouja | Démo |
-| Utilisateurs | `/utilisateurs` | user-service (8083) | Chaima Amri | Démo |
+| Utilisateurs | `/utilisateurs` | user-service (8083) | Chaima Amri | **Branchée sur l'API** |
 
 ## Structure
 

@@ -107,15 +107,41 @@ export interface Notification {
   niveau: Niveau;
 }
 
-export type Role = 'ADMIN' | 'METEOROLOGUE' | 'USER';
+export type Canal = 'EMAIL' | 'PUSH';
 
-export interface Utilisateur {
+export interface Profil {
   id: number;
+  keycloakId: string;
+  nom: string | null;
+  email: string | null;
+  telephone: string | null;
+}
+
+export interface ProfilRequest {
   nom: string;
   email: string;
-  role: Role;
-  regions: string[];
+  telephone: string | null;
+}
+
+export interface VilleFavorite {
+  id: number;
+  ville: string;
+}
+
+export interface AbonnementRequest {
+  region: string;
+  niveauMin: Niveau;
+  canal: Canal;
   actif: boolean;
+}
+
+export interface Abonnement extends AbonnementRequest {
+  id: number;
+}
+
+/** Vue administrateur : profil et abonnements. */
+export interface Utilisateur extends Profil {
+  abonnements: Abonnement[];
 }
 
 /** Libellés lisibles, partagés par toutes les pages. */

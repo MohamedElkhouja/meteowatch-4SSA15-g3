@@ -2,78 +2,171 @@
   <header class="page-head">
     <div>
       <h1 class="title"><span class="page-icon" data-tone="vert"><app-icon name="users" [size]="22" /></span>Utilisateurs et abonnements</h1>
-      <p>Les comptes sont gérés par Keycloak. Chaque citoyen choisit les régions pour lesquelles il veut recevoir les alertes.</p>
+      <p>Les comptes sont gérés par Keycloak. Choisissez ici vos villes favorites et les régions dont vous voulez recevoir les alertes.</p>
     </div>
+    <button class="btn" type="button" (click)="charger()" [disabled]="chargement()">
+      <app-icon name="refresh" /> Actualiser
+    </button>
   </header>
 
-  <div class="toolbar">
-    <div class="chips" role="group" aria-label="Filtrer par rôle">
-      <button class="chip" type="button" [attr.aria-pressed]="filtre() === 'TOUS'" (click)="filtre.set('TOUS')">
-        Tous <span class="count">{{ utilisateurs.length }}</span>
-      </button>
-      @for (r of roles; track r) {
-        <button class="chip" type="button" [attr.aria-pressed]="filtre() === r" (click)="filtre.set(r)">
-          {{ roleLabel[r] }} <span class="count">{{ compter(r) }}</span>
-        </button>
-      }
+  @if (erreur(); as message) {
+    <div class="notice error" role="alert">
+      <app-icon name="alert" />
+      <p>{{ message }}</p>
+      <button class="btn small" type="button" (click)="erreur.set(null)">Fermer</button>
     </div>
-    <label class="search">
-      <app-icon name="search" [size]="16" />
-      <input class="input" type="search" placeholder="Rechercher un nom ou un email"
-             [value]="recherche()" (input)="recherche.set($any($event.target).value)" aria-label="Rechercher un utilisateur" />
-    </label>
-  </div>
+  }
 
-  <div class="grid-3-1">
-    <article class="panel flush">
+  @if (profil()) {
+    <div class="grid-2">
+      <article class="panel">
+        <div class="panel-head"><h2>Mon profil</h2></div>
+        <form class="pile" [formGroup]="formProfil" (ngSubmit)="enregistrerProfil()">
+          <label class="field">
+            Nom
+            <input class="input" formControlName="nom" />
+            @if (formProfil.controls.nom.touched && formProfil.controls.nom.invalid) {
+              <span class="error">Le nom est obligatoire.</span>
+            }
+          </label>
+          <label class="field">
+            Email
+            <input class="input" type="email" formControlName="email" />
+            @if (formProfil.controls.email.touched && formProfil.controls.email.invalid) {
+              <span class="error">Adresse email invalide.</span>
+            }
+          </label>
+          <label class="field">
+            Téléphone (facultatif)
+            <input class="input" type="tel" formControlName="telephone" placeholder="+216 20 123 456" />
+            @if (formProfil.controls.telephone.touched && formProfil.controls.telephone.invalid) {
+              <span class="error">Numéro invalide : 8 à 20 chiffres.</span>
+            }
+          </label>
+          <div>
+            <button class="btn primary" type="submit" [disabled]="envoi()"><app-icon name="check" /> Enregistrer</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><h2>Mes villes favorites</h2></div>
+        <form class="ligne" [formGroup]="formFavori" (ngSubmit)="ajouterFavori()">
+          <input class="input" formControlName="ville" placeholder="Ex. Tunis" aria-label="Ville à ajouter" />
+          <button class="btn primary" type="submit" [disabled]="envoi() || formFavori.invalid"><app-icon name="plus" /> Ajouter</button>
+        </form>
+        <ul class="villes">
+          @for (f of favoris(); track f.id) {
+            <li>
+              <app-icon name="pin" [size]="16" /> {{ f.ville }}
+              <button class="icon-btn" type="button" (click)="retirerFavori(f)" [disabled]="envoi()"
+                      [attr.aria-label]="'Retirer ' + f.ville" title="Retirer"><app-icon name="x" [size]="16" /></button>
+            </li>
+          } @empty {
+            <li class="muted">Aucune ville favorite.</li>
+          }
+        </ul>
+      </article>
+    </div>
+
+    <article class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Mes abonnements</h2>
+          <p>Vous êtes prévenu à partir du niveau choisi.</p>
+        </div>
+      </div>
+      <form class="ligne" [formGroup]="formAbonnement" (ngSubmit)="creerAbonnement()">
+        <input class="input" formControlName="region" placeholder="Région, ex. Nabeul" aria-label="Région" />
+        <select class="select" formControlName="niveauMin" aria-label="Niveau minimum">
+          @for (n of niveaux; track n) { <option [value]="n">{{ niveauLabel[n] }}</option> }
+        </select>
+        <select class="select" formControlName="canal" aria-label="Canal">
+          @for (c of canaux; track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+        <button class="btn primary" type="submit" [disabled]="envoi() || formAbonnement.invalid"><app-icon name="plus" /> M'abonner</button>
+      </form>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Régions suivies</th><th>Compte</th></tr></thead>
+          <thead><tr><th>Région</th><th>Niveau minimum</th><th>Canal</th><th>État</th><th>Actions</th></tr></thead>
           <tbody>
-            @for (u of visibles(); track u.id) {
+            @for (a of abonnements(); track a.id) {
               <tr>
+                <td><strong>{{ a.region }}</strong></td>
                 <td>
-                  <div class="person">
-                    <span class="avatar" [attr.data-role]="u.role">{{ initiales(u.nom) }}</span>
-                    <span><strong>{{ u.nom }}</strong><small>{{ u.email }}</small></span>
-                  </div>
+                  <select class="select" [disabled]="envoi()" [attr.aria-label]="'Niveau minimum pour ' + a.region"
+                          (change)="modifierAbonnement(a, { niveauMin: $any($event.target).value })">
+                    @for (n of niveaux; track n) { <option [value]="n" [selected]="n === a.niveauMin">{{ niveauLabel[n] }}</option> }
+                  </select>
                 </td>
-                <td><span class="badge plain role" [attr.data-role]="u.role">{{ roleLabel[u.role] }}</span></td>
+                <td>{{ a.canal }}</td>
                 <td>
-                  <div class="regions">
-                    @for (r of u.regions; track r) { <span>{{ r }}</span> }
-                  </div>
+                  @if (a.actif) { <span class="badge ok">Actif</span> } @else { <span class="badge off">Suspendu</span> }
                 </td>
                 <td>
-                  @if (u.actif) { <span class="badge ok">Actif</span> } @else { <span class="badge off">Suspendu</span> }
+                  <div class="actions">
+                    <button class="btn small" type="button" [disabled]="envoi()" (click)="modifierAbonnement(a, { actif: !a.actif })">
+                      {{ a.actif ? 'Suspendre' : 'Réactiver' }}
+                    </button>
+                    <button class="btn small danger" type="button" [disabled]="envoi()" (click)="supprimerAbonnement(a)">Supprimer</button>
+                  </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4"><div class="empty"><p>Aucun utilisateur ne correspond à cette recherche.</p></div></td></tr>
+              <tr><td colspan="5"><div class="empty"><p>Aucun abonnement.</p></div></td></tr>
             }
           </tbody>
         </table>
       </div>
     </article>
 
-    <aside class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Abonnés par région</h2>
-          <p>Destinataires d'une alerte dans la région.</p>
-        </div>
+    @if (auth.estAdmin) {
+      <div class="toolbar">
+        <h2>Tous les utilisateurs ({{ utilisateurs().length }})</h2>
+        <label class="search">
+          <app-icon name="search" [size]="16" />
+          <input class="input" type="search" placeholder="Rechercher un nom ou un email" [value]="recherche()"
+                 (input)="recherche.set($any($event.target).value)" aria-label="Rechercher un utilisateur" />
+        </label>
       </div>
-      <ul class="bars">
-        @for (r of parRegion(); track r.region) {
-          <li>
-            <span>{{ r.region }}</span>
-            <span class="bar"><i [style.width.%]="r.pct"></i></span>
-            <strong class="num">{{ r.n }}</strong>
-          </li>
-        }
-      </ul>
-    </aside>
-  </div>
-
-  <app-demo-banner service="user-service" [port]="8083" base="PostgreSQL subscription_db" responsable="Chaima Amri" />
+      <article class="panel flush">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Utilisateur</th><th>Téléphone</th><th>Abonnements</th></tr></thead>
+            <tbody>
+              @for (u of visibles(); track u.id) {
+                <tr>
+                  <td>
+                    <div class="person">
+                      <span class="avatar">{{ initiales(u.nom) }}</span>
+                      <span><strong>{{ u.nom }}</strong><small>{{ u.email }}</small></span>
+                    </div>
+                  </td>
+                  <td>{{ u.telephone ?? '–' }}</td>
+                  <td>
+                    <div class="regions">
+                      @for (a of u.abonnements; track a.id) {
+                        <span>{{ a.region }} · {{ niveauLabel[a.niveauMin] }} · {{ a.canal }}{{ a.actif ? '' : ' (suspendu)' }}</span>
+                      } @empty { – }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3"><div class="empty"><p>Aucun utilisateur ne correspond à cette recherche.</p></div></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+  } @else {
+    <div class="panel empty">
+      <app-icon name="users" [size]="28" />
+      <p>{{ chargement() ? 'Chargement du profil…' : 'Profil indisponible.' }}</p>
+    </div>
+  }
 </section>
+
+@if (toast(); as message) {
+  <div class="toast" role="status"><app-icon name="check" /> {{ message }}</div>
+}
