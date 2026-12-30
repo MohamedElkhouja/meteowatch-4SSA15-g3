@@ -1,0 +1,54 @@
+# Construit et teste en ligne la partie stations (Docker Compose).
+# Les images sont envoyees sur Docker Hub seulement si les secrets existent.
+name: Docker - partie stations
+
+on:
+  push:
+    branches: [main, feature/docker-stations]
+    paths:
+      - "docker/**"
+      - "Backend/station-service/**"
+      - "Backend/api-gateway/**"
+      - "Backend/eureka/**"
+      - "Backend/keycloak/**"
+      - ".github/workflows/docker-stations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSE_FILE: docker/docker-compose.yml
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME || 'meteowatch' }}
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire les images
+        run: docker compose build
+
+      - name: Demarrer les conteneurs
+        run: docker compose up -d
+
+      - name: Tester via la Gateway
+        run: bash docker/test.sh
+
+      - name: Etat des conteneurs
+        if: always()
+        run: docker compose ps -a
+
+      - name: Journaux en cas d'echec
+        if: failure()
+        run: docker compose logs --tail=80
+
+      - name: Envoyer les images sur Docker Hub
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        if: env.TOKEN != ''
+        run: |
+          echo "$TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+          docker compose push eureka station-service api-gateway

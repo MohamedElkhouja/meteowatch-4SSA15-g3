@@ -1,0 +1,92 @@
+# Partie stations de MeteoWatch : PostgreSQL, RabbitMQ, Keycloak, Eureka,
+# station-service et API Gateway.
+# Lancement depuis la racine du projet :
+#   docker compose -f docker/docker-compose.yml up --build -d
+name: meteowatch-stations
+
+x-java: &java
+  JAVA_TOOL_OPTIONS: -Xmx256m
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: station_db
+      POSTGRES_USER: meteo
+      POSTGRES_PASSWORD: meteo
+    volumes:
+      - station-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meteo -d station_db"]
+      interval: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Les jetons portent toujours cette adresse (issuer)
+      KC_HOSTNAME: http://localhost:8089
+    volumes:
+      - ../Backend/keycloak/meteowatch-realm.json:/opt/keycloak/data/import/meteowatch-realm.json:ro
+    ports:
+      - "8089:8080"
+
+  eureka:
+    build:
+      context: ../Backend/eureka
+      dockerfile: ../../docker/java.Dockerfile
+    image: ${DOCKERHUB_USER:-meteowatch}/meteowatch-eureka
+    environment: *java
+    ports:
+      - "8761:8761"
+
+  station-service:
+    build:
+      context: ../Backend/station-service
+      dockerfile: ../../docker/java.Dockerfile
+    image: ${DOCKERHUB_USER:-meteowatch}/meteowatch-station-service
+    environment:
+      <<: *java
+      DB_HOST: postgres
+      RABBIT_HOST: rabbitmq
+      EUREKA_URL: http://eureka:8761/eureka
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka:
+        condition: service_started
+    restart: on-failure
+
+  api-gateway:
+    build:
+      context: ../Backend/api-gateway
+      dockerfile: ../../docker/java.Dockerfile
+    image: ${DOCKERHUB_USER:-meteowatch}/meteowatch-api-gateway
+    environment:
+      <<: *java
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka/
+      # Adresse ecrite dans les jetons, et adresse des cles vue depuis Docker
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8089/realms/MeteoWatch
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/MeteoWatch/protocol/openid-connect/certs
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka
+      - keycloak
+
+volumes:
+  station-data:
