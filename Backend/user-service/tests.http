@@ -1,0 +1,68 @@
+# Coller un jeton d'acces Keycloak (voir Backend/keycloak/README.md)
+@token = COLLER_LE_JETON_ICI
+@base = http://localhost:8083/api/users
+
+### 1. Mon profil, cree au premier appel -> 200
+GET {{base}}/me
+Authorization: Bearer {{token}}
+
+### 2. Sans jeton -> 401
+GET {{base}}/me
+
+### 3. Modifier mon profil -> 200
+PUT {{base}}/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nom": "Ali Test", "email": "ali@meteowatch.tn", "telephone": "+216 20 123 456" }
+
+### 4. Ajouter une ville favorite -> 201, puis 409 au deuxieme envoi
+POST {{base}}/me/favorites
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "ville": "Tunis" }
+
+### 5. Mes villes favorites -> 200
+GET {{base}}/me/favorites
+Authorization: Bearer {{token}}
+
+### 6. Retirer une ville -> 204
+DELETE {{base}}/me/favorites/Tunis
+Authorization: Bearer {{token}}
+
+### 7. M'abonner -> 201
+POST {{base}}/me/subscriptions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "region": "Nord", "niveauMin": "ORANGE", "canal": "EMAIL" }
+
+### 8. Niveau inconnu -> 400
+POST {{base}}/me/subscriptions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "region": "Nord", "niveauMin": "VIOLET", "canal": "EMAIL" }
+
+### 9. Mes abonnements -> 200
+GET {{base}}/me/subscriptions
+Authorization: Bearer {{token}}
+
+### 10. Modifier un abonnement -> 200
+PUT {{base}}/me/subscriptions/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "region": "Nord", "niveauMin": "JAUNE", "canal": "EMAIL", "actif": true }
+
+### 11. Supprimer un abonnement -> 204
+DELETE {{base}}/me/subscriptions/1
+Authorization: Bearer {{token}}
+
+### 12. Abonnes d'une region, appel interne sans jeton -> 200
+GET {{base}}/subscribers?region=Nord&niveau=ORANGE
+
+### 13. Tous les utilisateurs -> 200 pour admin, 403 sinon
+GET {{base}}
+Authorization: Bearer {{token}}
