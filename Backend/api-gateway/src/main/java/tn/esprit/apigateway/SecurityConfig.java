@@ -30,6 +30,8 @@ public class SecurityConfig {
         return serverHttpSecurity.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers("/eureka/**").permitAll()
+                        // Documentation Swagger : lecture libre, les appels API restent proteges
+                        .pathMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**").permitAll()
                         // Lecture des stations et capteurs : user ou admin
                         .pathMatchers(HttpMethod.GET, "/api/stations/**", "/api/capteurs/**").hasAnyRole("user", "admin")
                         // Creation, modification, suppression : admin seulement
