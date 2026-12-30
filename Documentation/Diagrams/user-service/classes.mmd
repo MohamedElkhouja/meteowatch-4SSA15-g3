@@ -1,0 +1,30 @@
+classDiagram
+    direction LR
+    class Utilisateur {
+        +Long id
+        +String keycloakId
+        +String nom
+        +String email
+        +String telephone
+    }
+    class Abonnement {
+        +Long id
+        +Long utilisateurId
+        +String region
+        +String niveauMin
+        +CanalNotification canal
+        +boolean actif
+    }
+    class VilleFavorite {
+        +Long id
+        +String ville
+        +Long utilisateurId
+    }
+    class CanalNotification {
+        <<enumeration>>
+        EMAIL
+        PUSH
+    }
+    Utilisateur "1" <-- "0..*" Abonnement : utilisateurId
+    Utilisateur "1" <-- "0..*" VilleFavorite : utilisateurId
+    Abonnement --> CanalNotification : canal
